@@ -4,7 +4,7 @@ import { StaticPageFrame } from "@/components/static-page-frame";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "Privacy policy for SkillMint AI, including how tool inputs and email signups are handled.",
+    "Privacy policy for SkillMint AI, including how tool inputs and repository evidence are handled.",
   alternates: {
     canonical: "/privacy",
   },
@@ -38,9 +38,20 @@ export default function PrivacyPage() {
       body: (
         <p>
           SkillMint uses browser local storage for convenience features such as
-          saved form inputs, recent generations, email prompt suppression, and
-          local email capture fallback. You can clear this data from your
-          browser settings.
+          saved form inputs, recent generations, and the evidence vault. You
+          can clear the vault in the workspace or remove all site data through
+          your browser settings.
+        </p>
+      ),
+    },
+    {
+      title: "Repository evidence",
+      body: (
+        <p>
+          The import service requests public repository data from GitHub. Job
+          matching and claim checks in the evidence workspace run in your
+          browser. Live drafting sends your confirmed contribution and selected
+          excerpts to the AI provider after you opt in.
         </p>
       ),
     },

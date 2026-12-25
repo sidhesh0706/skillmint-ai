@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { readVault } from "@/lib/evidence/vault";
 import {
   AlertTriangle,
   Check,
@@ -204,6 +205,20 @@ export function GenericToolWorkspace({ slug }: GenericToolWorkspaceProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
+
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("evidence") !== "1") return;
+    const saved = readVault(localStorage);
+    if (!saved.asset || !saved.confirmed) return;
+    const contribution = saved.contribution;
+    const project = saved.project;
+    const inputs: Record<string, ToolFormValues> = {
+      "project-to-resume": { projectName: project?.name ?? "", projectDescription: project?.description ?? "", contribution },
+      "cover-letter-generator": { background: contribution, strongestProof: saved.asset, jobDescription: saved.posting },
+      "linkedin-headline-generator": { achievements: contribution },
+    };
+    if (inputs[tool.slug]) setForm((current) => ({ ...current, ...inputs[tool.slug] }));
+  }, [tool.slug]);
 
   const outputText = useMemo(
     () => (result ? formatResultText(result) : ""),

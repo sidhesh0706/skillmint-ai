@@ -9,7 +9,6 @@ import {
   Send,
   type LucideIcon,
 } from "lucide-react";
-import { HomeConversionPanel } from "@/components/home-conversion-panel";
 import { HomeFeaturedTools } from "@/components/home-featured-tools";
 import { HeroSection } from "@/components/home/hero-section";
 import { JsonLd } from "@/components/json-ld";
@@ -25,15 +24,15 @@ const workflowSteps: Array<{
   icon: LucideIcon;
 }> = [
   {
-    title: "Build proof",
-    description: "Turn rough notes into scored resume bullets.",
-    outcome: "Resume bullets",
+    title: "Import experience",
+    description: "Bring in a public GitHub project and add your contribution.",
+    outcome: "Repository import",
     icon: FileText,
   },
   {
-    title: "Pressure-test it",
-    description: "Find weak phrasing before a recruiter does.",
-    outcome: "Resume roast",
+    title: "Extract evidence",
+    description: "Review source excerpts and the technical skills they document.",
+    outcome: "Evidence review",
     icon: MessageCircleQuestion,
   },
   {
@@ -43,30 +42,30 @@ const workflowSteps: Array<{
     icon: BriefcaseBusiness,
   },
   {
-    title: "Package the story",
-    description: "Reuse the strongest proof across your profile and letter.",
+    title: "Generate assets",
+    description: "Reuse your contribution across your resume, profile and letter.",
     outcome: "LinkedIn + cover letter",
     icon: PanelsTopLeft,
   },
   {
-    title: "Apply clearly",
-    description: "Export clean, truthful copy wherever you need it.",
-    outcome: "Application ready",
+    title: "Verify and prepare",
+    description: "Check draft claims and practice interview questions tied to sources.",
+    outcome: "Claim and interview review",
     icon: Send,
   },
 ];
 
 export const metadata: Metadata = {
-  title: "SkillMint AI | Recruiter-Ready Career Tools",
+  title: "SkillMint AI | Evidence-Backed Career Opportunities",
   description:
-    "Turn real student, project, and work experience into recruiter-ready resume bullets, job match insights, cover letters, and LinkedIn assets.",
+    "Import GitHub project evidence, compare technical job requirements, and review the evidence behind your resume claims.",
   alternates: {
     canonical: "/",
   },
   openGraph: {
-    title: "SkillMint AI | Recruiter-Ready Career Tools",
+    title: "SkillMint AI | Evidence-Backed Career Opportunities",
     description:
-      "Create recruiter-ready resume bullets and career assets with free AI tools.",
+      "Turn project evidence into resume claims you can explain and support.",
     url: "/",
     type: "website",
     images: [
@@ -80,9 +79,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "SkillMint AI | Free AI Career Tools",
+    title: "SkillMint AI | Evidence-Backed Career Opportunities",
     description:
-      "Create recruiter-ready resume bullets and career assets with free AI tools.",
+      "Turn project evidence into resume claims you can explain and support.",
     images: ["/opengraph-image"],
   },
 };
@@ -282,11 +281,6 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="soft-stage py-10 sm:py-12">
-        <div className="container-shell section-reveal">
-          <HomeConversionPanel />
-        </div>
-      </section>
     </>
   );
 }

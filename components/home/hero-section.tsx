@@ -1,77 +1,28 @@
-import { ArrowRight, Check, Sparkles } from "lucide-react";
-import { InteractiveProductDemo } from "@/components/home/interactive-product-demo";
-import { TrackedLink } from "@/components/tracked-link";
-import styles from "./hero-section.module.css";
-
-const trustSignals = [
-  "No signup",
-  "Browser-only history",
-  "Truth-first rewrites",
-  "ATS-friendly outputs",
-];
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { buttonStyles } from "@/components/ui/button";
+import { EvidencePreview } from "@/components/evidence/preview";
 
 export function HeroSection() {
   return (
-    <section className={styles.hero} aria-labelledby="home-hero-title">
-      <div className={styles.shell}>
-        <div className={styles.copy}>
-          <div className={styles.eyebrow}>
-            <Sparkles aria-hidden="true" />
-            Free AI career workspace
-          </div>
-
-          <h1 id="home-hero-title" className={styles.headline}>
-            Turn real experience into
-            <span> job-ready career assets.</span>
+    <section className="border-b border-slate-200 bg-[#f8f9f7]">
+      <div className="container-shell grid items-center gap-8 py-12 sm:py-16 lg:grid-cols-[minmax(0,0.94fr)_minmax(0,1.06fr)] lg:gap-14">
+        <div>
+          <h1 className="text-4xl font-semibold leading-[1.09] text-slate-950 sm:text-5xl">
+            Turn real experience into <span className="text-emerald-800">evidence-backed career opportunities.</span>
           </h1>
-
-          <p className={styles.subheadline}>
-            Build stronger resume bullets, match job descriptions, and carry
-            the same truthful proof into LinkedIn and cover letters.
+          <p className="mt-5 max-w-xl text-base leading-7 text-slate-700">
+            Import a GitHub project, see how it matches a role, and check the evidence behind your resume claims.
           </p>
-
-          <div className={styles.actions}>
-            <TrackedLink
-              href="/tools/resume-bullet-generator"
-              className={styles.primaryAction}
-              eventName="homepage_cta_click"
-              eventPayload={{ cta: "generate_resume_bullets" }}
-            >
-              Generate resume bullets
-              <ArrowRight className={styles.actionArrow} aria-hidden="true" />
-            </TrackedLink>
-            <TrackedLink
-              href="/tools"
-              className={styles.secondaryAction}
-              eventName="homepage_cta_click"
-              eventPayload={{ cta: "explore_application_tools" }}
-            >
-              Explore application tools
-              <ArrowRight className={styles.actionArrow} aria-hidden="true" />
-            </TrackedLink>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/workspace" className={buttonStyles()}>
+              Import a project <ArrowRight className="h-4 w-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" aria-hidden />
+            </Link>
+            <Link href="/workspace?demo=1" className={buttonStyles({ variant: "secondary" })}>Try recruiter demo</Link>
           </div>
-
-          <div className={styles.trustGrid} aria-label="Workspace benefits">
-            {trustSignals.map((signal, index) => (
-              <span
-                key={signal}
-                className={styles.trustSignal}
-                style={{ animationDelay: `${280 + index * 55}ms` }}
-              >
-                <Check aria-hidden="true" />
-                {signal}
-              </span>
-            ))}
-          </div>
-
-          <p className={styles.proofNote}>
-            One honest experience in. Four polished application assets out.
-          </p>
+          <p className="mt-4 text-sm text-slate-600">Free to use. No account required.</p>
         </div>
-
-        <div className={styles.demoStage}>
-          <InteractiveProductDemo />
-        </div>
+        <EvidencePreview />
       </div>
     </section>
   );

@@ -1,161 +1,90 @@
 # SkillMint AI
 
-A free AI career workspace that turns rough experience into resume bullets, JD-match insights, LinkedIn positioning, and cover-letter drafts.
+SkillMint turns GitHub project evidence and candidate-confirmed contributions into career assets a candidate can explain in an interview. Import a public repository, inspect its sources, compare them with a role, and review the claims in a resume draft.
 
-## Live Links
+[Live site](https://skillmint-ai.vercel.app/) · [Existing career tools](https://skillmint-ai.vercel.app/tools)
 
-- [Live demo](https://skillmint-ai.vercel.app/)
-- [Tools](https://skillmint-ai.vercel.app/tools)
-- [Resume Bullet Generator](https://skillmint-ai.vercel.app/tools/resume-bullet-generator)
-- [GitHub repository](https://github.com/sidhesh0706/skillmint-ai)
+This branch introduces the Evidence Workspace at `/workspace` and the no-key recruiter demo at `/workspace?demo=1`. The demo uses prewritten synthetic sources and runs the matching and verification logic locally.
 
-## Product Overview
+## Product Walkthrough
 
-SkillMint AI helps students, freshers, interns, and early-career professionals turn real work, projects, and internship experience into application-ready career assets. The product combines focused AI workflows with a no-signup experience, browser-only history, and reminders to review every generated claim before using it.
+| Import and inspect | Compare and verify |
+| --- | --- |
+| ![SkillMint homepage and working claim preview](docs/screenshots/home.png) | ![Technical role fit with per-skill evidence](docs/screenshots/job-match.png) |
+| ![Repository report with skill and architecture findings](docs/screenshots/repository.png) | ![Claim review identifying an unsupported 47 percent figure](docs/screenshots/claim-review.png) |
 
-## Why This Project Matters
+## Architecture
 
-Students often understand what they built or contributed but struggle to describe it in professional, recruiter-readable language. SkillMint helps close that gap without inventing experience or overstating results.
-
-One truthful piece of experience can move through several connected workflows: resume bullets, recruiter critique, job-description matching, project packaging, LinkedIn positioning, and cover-letter drafting.
-
-## Features
-
-### Six Live AI Tools
-
-- **Resume Bullet Generator** - Turns rough work notes into scored, recruiter-ready resume bullets.
-- **Resume Roast** - Critiques weak phrasing and suggests clearer, stronger rewrites.
-- **Job Description Match** - Compares resume evidence with a job description and surfaces truthful keyword gaps.
-- **Project to Resume** - Packages projects into resume bullets and LinkedIn-ready project copy.
-- **LinkedIn Headline Generator** - Creates professional profile positioning and headline options.
-- **Cover Letter Generator** - Drafts concise cover-letter openings from a role, company, and real proof.
-
-### Product Capabilities
-
-- Curated resume resources library
-- Resume scoring and improvement guidance
-- Copy, TXT, and Markdown export actions
-- Recent generation history stored in the browser
-- No-signup user experience
-- Truth-first rewrite guidance
-- ATS-friendly output structure
-- Responsive desktop and mobile layouts
-- Static SEO and resource pages
-- Production route and configuration smoke checks
-
-## Product Workflow
-
-```text
-Experience notes
-  -> Resume bullets
-  -> Resume roast
-  -> JD match
-  -> Project packaging
-  -> LinkedIn headline
-  -> Cover letter
+```mermaid
+flowchart LR
+  G["Public GitHub API"] --> I["Bounded repository importer"]
+  I --> V["Versioned browser evidence vault"]
+  C["Candidate-confirmed contribution"] --> V
+  J["Job description"] --> M["Deterministic role match"]
+  V --> M
+  V --> R["Claim review and source links"]
+  V --> S["Explicit excerpt selection and consent"]
+  S --> A["Server-side Groq adapter"]
+  A -->|validated JSON| R
+  R --> T["Existing career tools and interview practice"]
 ```
 
-## Tech Stack
+### Evidence Ingestion
 
-- Next.js App Router
-- React
-- TypeScript
-- Tailwind CSS
-- Groq API through a secure server-side route
-- Lucide React
-- Vercel
-- ESLint
+The importer accepts only public repository URLs on `github.com` and fetches from fixed `api.github.com` endpoints. It reads language metadata, the default branch revision, the repository tree and up to seven allowlisted files. It bounds requests and response sizes, rejects redirects, strips selected sensitive patterns, and cites file and tree evidence at the inspected commit. It identifies tests and deployment or CI files without running code. Missing or truncated material is surfaced as incomplete evidence.
 
-## Architecture Notes
+### Claim Review
 
-- Centralized, config-driven tool definitions
-- Dynamic `/tools/[slug]` pages
-- Secure server-side AI API route with environment-based credentials
-- Reusable input composer and output workspace components
-- Tool-specific presentation configuration for live workflows
-- Static SEO and resource pages with internal linking
-- Browser-side persistence for form state and recent generations
-- Route smoke checks for live pages, tool configuration, API support, sitemap coverage, and robots output
+The browser splits common sentence and clause boundaries, checks figures and their normalized units, identifies recognized technologies, ranks relevant excerpts by lexical overlap, and flags explicit contradictions. Exact project wording or supported technology claims can be cited as supported. Ambiguous statements receive a partial or unsupported status. Ownership always requires candidate confirmation. The safer version uses the confirmed contribution. That confirmation is self-reported.
 
-## Main Routes
+The existing tool API rejects drafts that introduce unprovided numeric tokens or recognized technologies. Resume writing scores use an explicit heuristic for action verbs, length, specificity, outcome wording, metric usage and posting keyword overlap. Job posting text is excluded from the evidence for draft facts. Groq output is requested with a strict JSON schema and independently checked at runtime before use.
 
-| Route | Purpose |
-|---|---|
-| `/` | Product overview and application workflow |
-| `/tools` | AI career toolkit dashboard |
-| `/resources` | Resume examples and writing guides |
-| `/tools/resume-bullet-generator` | Generate and score resume bullets |
-| `/tools/resume-roast` | Review resume wording and weak phrases |
-| `/tools/job-description-match` | Compare resume evidence with a job posting |
-| `/tools/project-to-resume` | Convert project work into career assets |
-| `/tools/linkedin-headline-generator` | Generate LinkedIn positioning options |
-| `/tools/cover-letter-generator` | Draft a focused cover letter |
+### Job Match
 
-## Local Setup
+Required technical skills carry weight 2 and preferred skills weight 1. Exact aliases earn credit 1, recognized related skills earn 0.5, and missing skills earn 0. Technical role fit is the weighted sum of credit divided by the total extracted weight. Repository coverage uses that same denominator and counts only rows with linked repository evidence. The workspace also shows the candidate-only score when contribution text is confirmed.
 
-```bash
-npm install
+## Evaluation
+
+| Check | Recorded result |
+| --- | --- |
+| Deterministic unsupported-content fixtures | 30 of 30 flagged, including 15 figures and 15 technologies |
+| Fixture drafts with flagged content after contribution-only rewrite | 0 of 30 |
+| Unit and mocked integration tests | 44 passing, including all six existing tool handlers |
+| Browser end-to-end tests | 4 passing, including 1440px, 820px and 390px demo flows |
+
+These fixtures seed unsupported claims intentionally. Their results measure rule coverage, not the frequency of hallucinations in general use. The optional live evaluation compares LLM-only and evidence-constrained generation against the same synthetic inputs. It reports valid JSON, successful drafts, flagged claims and latency. Default budget is three cases per arm. Supply `GROQ_API_KEY` and set `SKILLMINT_EVAL_LIMIT` to change the budget. A live benchmark has not been published.
+
+## Run Locally
+
+Requires Node.js 22.
+
+```sh
+npm ci
 cp .env.example .env.local
-```
-
-Add a Groq API key to `.env.local`:
-
-```bash
-GROQ_API_KEY=your_groq_api_key_here
-```
-
-Start the development server:
-
-```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Set `GROQ_API_KEY` to enable generation. The default model IDs are `openai/gpt-oss-120b` and `openai/gpt-oss-20b`. Override them with `GROQ_PRIMARY_MODEL` or `GROQ_LIGHTWEIGHT_MODEL` only with models supporting strict JSON schemas. `GITHUB_TOKEN` is optional and can raise the public repository request allowance. The demo and lexical checks work without provider credentials.
 
-## Quality Checks
-
-```bash
+```sh
 npm run lint
-npx tsc --noEmit --pretty false
+npx tsc --noEmit
+npm test
+npm run evaluate
 npm run build
+npx playwright install chromium
+npm run test:e2e
 ```
 
-After building and starting the production server, route checks can run against it:
+Start a separate production server with `npm run start` before running `npm run check:routes`. To capture the documentation screenshots, set `SKILLMINT_CAPTURE_DOCS=1` for the browser test command.
 
-```bash
-npm run start
-npm run check:routes
-```
+Deploy through the existing [Vercel configuration](DEPLOYMENT.md). The app uses Next.js App Router, React, TypeScript, Tailwind CSS, Groq, GitHub REST, Zod, and Playwright.
 
-## Deployment
+## Limitations And Roadmap
 
-The project is deployed on Vercel. Production requires:
-
-```text
-GROQ_API_KEY
-```
-
-Optional monetization UI remains disabled unless its public configuration flag is enabled.
-
-## Roadmap
-
-- Structured product feedback capture
-- Real email capture provider integration
-- Product analytics dashboard
-- Contextual affiliate and resource recommendations
-- Saved application kits
-- Additional role-specific career tools
-- Stronger AI-output evaluation and truthfulness guardrails
-
-## Screenshots
-
-Screenshots coming soon.
-
-## What This Demonstrates
-
-- Product thinking around a focused early-career problem
-- Secure AI integration through server-side routes
-- Full-stack implementation with a typed Next.js architecture
-- Iterative UI/UX design and responsive product workflows
-- Config-driven multi-tool architecture
-- Production deployment, analytics, route QA, and SEO awareness
+- The vault holds one active project, saved role and draft per browser. It has no login or cross-device sync.
+- Matching uses a curated technical vocabulary. Context, years of experience, employment, and nontechnical requirements need human review.
+- The claim checker uses heuristics. It cannot prove real-world outcomes, detect every paraphrased claim or infer personal ownership from Git history.
+- Repository ingestion is sampled. Reported benchmark results and test artifacts describe repository content, without independently reproducing those results.
+- The rate limiter is per warm server instance. Add a distributed quota or hosting-layer rate limit before expanding traffic.
+- Future work includes multi-project evidence, document ingestion, broader labeled claim coverage, and optional PostgreSQL storage and evaluated semantic retrieval.

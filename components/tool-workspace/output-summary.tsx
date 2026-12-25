@@ -31,7 +31,7 @@ export function OutputSummary({
     },
     {
       icon: ScanSearch,
-      label: "ATS readiness",
+      label: "Posting keyword overlap",
       value: `${atsReadiness}/100`,
     },
     {
@@ -52,7 +52,7 @@ export function OutputSummary({
         <div>
           <p className="workspace-label flex items-center gap-2">
             <BarChart3 className="h-4 w-4" aria-hidden="true" />
-            Resume strength
+            Bullet writing score
           </p>
           <h3 className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-slate-950">
             {score}/100
@@ -68,7 +68,7 @@ export function OutputSummary({
           className="shrink-0 border-emerald-200 bg-emerald-50 text-emerald-700"
         />
       </div>
-      <ScoreMeter value={score} label="Overall strength" className="mt-5" />
+      <ScoreMeter value={score} label="Writing quality heuristic" className="mt-5" />
       <dl className="mt-5 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {metrics.map((metric) => {
           const Icon = metric.icon;

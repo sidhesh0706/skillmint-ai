@@ -7,7 +7,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const baseUrl = process.argv[2] || "http://127.0.0.1:3000";
 
 const routeMarkers = new Map([
-  ["/", "job-ready career assets."],
+  ["/", "evidence-backed career opportunities."],
+  ["/workspace", "Career evidence workspace"],
   ["/tools", "Build your application kit"],
   ["/resources", "Practical resume guides, curated for the next application."],
   ["/tools/resume-bullet-generator", "Resume Bullet Generator"],

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { readVault } from "@/lib/evidence/vault";
 import {
   Clipboard,
   Download,
@@ -579,6 +580,13 @@ export function ToolWorkspace({ slug }: ToolWorkspaceProps) {
         );
         if (parsedOutput.bullets.length) {
           setGenerated(parsedOutput);
+        }
+      }
+
+      if (new URLSearchParams(location.search).get("evidence") === "1") {
+        const saved = readVault(localStorage);
+        if (saved.confirmed && saved.contribution) {
+          setForm((current) => ({ ...current, achievement: saved.contribution, jobDescription: saved.posting }));
         }
       }
 
