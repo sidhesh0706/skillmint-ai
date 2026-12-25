@@ -3291,3 +3291,39 @@ main * {
     transition: none !important;
   }
 }
+
+.career-tool-header {
+  background: #18342b;
+  color: #f5f8f1;
+  padding: 1.65rem 0;
+}
+
+.career-tool-header h1 {
+  font-family: Georgia, serif;
+  font-size: 2.6rem;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.career-tool-header nav, .career-tool-header p { color: #d6e7db; }
+.career-tool-header p { max-width: 40rem; margin-top: .45rem; font-size: .88rem; line-height: 1.6; }
+.career-tool-header a:hover { text-decoration: underline; text-underline-offset: .2rem; }
+.career-tool-evidence { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.5rem; font-size: .84rem; font-weight: 650; }
+
+.career-tool-surface.workspace-shell { background: #f5f5ef; }
+.career-tool-surface :is(.workspace-toolbar, .composer-panel, .output-studio) {
+  border-color: #d8dfd6;
+  border-radius: 8px;
+  background: #fffefa;
+  box-shadow: none;
+}
+
+.career-tool-surface .output-studio-header { background: #eef3ea; }
+
+@media (max-width: 580px) {
+  .career-tool-header h1 { font-size: 2.15rem; }
+  .career-tool-surface .workspace-stat dd {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

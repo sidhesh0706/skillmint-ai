@@ -137,6 +137,15 @@
   background: linear-gradient(155deg, #ffffff, #fffaf5);
 }
 
+.workspace :is(.workspaceToolbar, .composer, .studio) {
+  border-color: #d8dfd6;
+  border-radius: 8px;
+  background: #fffefa;
+  box-shadow: none;
+}
+
+.workspace .studioHeader { background: #eef3ea; }
+
 .keywordSection {
   background: linear-gradient(145deg, #effaf6, #ffffff);
 }

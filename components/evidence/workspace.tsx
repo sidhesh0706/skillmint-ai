@@ -1,20 +1,23 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, ExternalLink, FileText, GitBranch, LoaderCircle } from "lucide-react";
+import { ArrowRight, Check, ExternalLink, FileText, GitBranch, LoaderCircle, ScanText, Target, MessagesSquare, Archive } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { buttonStyles } from "@/components/ui/button";
 import { checkBullet, matchJob, type Evidence } from "@/lib/evidence/engine";
 import { sampleVault } from "@/lib/evidence/sample";
+import { ClaimExcerpt, ClaimInspector, MatchOverview, ProjectOverview } from "./report";
+import styles from "./workspace.module.css";
 import { clearVault, emptyVault, readVault, saveVault, type Vault } from "@/lib/evidence/vault";
 
 const nav = [
-  ["project", "Repository evidence"],
-  ["match", "Job match"],
-  ["verify", "Claim review"],
-  ["interview", "Interview prep"],
+  ["project", "Repository evidence", GitBranch],
+  ["match", "Job match", Target],
+  ["verify", "Claim review", ScanText],
+  ["interview", "Interview prep", MessagesSquare],
+  ["vault", "Evidence vault", Archive],
 ] as const;
 type Section = typeof nav[number][0];
 
@@ -51,6 +54,8 @@ export function EvidenceWorkspace() {
   const [sample, setSample] = useState<Vault | null>(null);
   const [ready, setReady] = useState(false);
   const [section, setSection] = useState<Section>("project");
+  const panel = useRef<HTMLElement>(null);
+  const focusReport = useRef(false);
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState<"import" | "draft" | null>(null);
   const [error, setError] = useState("");
@@ -58,7 +63,10 @@ export function EvidenceWorkspace() {
   const [clearPending, setClearPending] = useState(false);
   const [consent, setConsent] = useState(false);
   const [showReview, setShowReview] = useState(false);
+  const [activeClaim, setActiveClaim] = useState(0);
+  const [original, setOriginal] = useState("");
   const [showMatch, setShowMatch] = useState(false);
+  const [matchFilter, setMatchFilter] = useState<"All requirements" | "Gaps" | "Matched">("All requirements");
   const state = sample ?? vault;
   const project = state.project;
   const selected = (project?.evidence ?? []).filter(({ id }) => state.selectedIds.includes(id));
@@ -83,6 +91,14 @@ export function EvidenceWorkspace() {
     catch { setNotice("Browser storage is unavailable. Your current work is kept in this tab."); }
   }, [ready, vault]);
 
+  useEffect(() => {
+    if (!focusReport.current) return;
+    focusReport.current = false;
+    const heading = panel.current?.querySelector<HTMLElement>("h2");
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: "nearest" });
+  }, [section]);
+
   function update(change: Partial<Vault>) {
     const set = sample ? setSample : setVault;
     set({ ...state, ...change });
@@ -90,14 +106,24 @@ export function EvidenceWorkspace() {
   }
 
   function select(next: Section) {
+    focusReport.current = next !== section;
     setSection(next);
+    setActiveClaim(0);
+    if (next === "match") setMatchFilter("All requirements");
+    if (sample && next === "match") setShowMatch(true);
+    if (sample && next === "verify") setShowReview(true);
     setError("");
     setNotice("");
     setClearPending(false);
   }
 
   function toggleSample() {
+    const currentUrl = new URL(location.href);
+    if (sample) currentUrl.searchParams.delete("demo");
+    else currentUrl.searchParams.set("demo", "1");
+    window.history.replaceState(null, "", currentUrl);
     setSample(sample ? null : sampleVault);
+    setOriginal("");
     setShowMatch(false);
     setShowReview(false);
     setConsent(false);
@@ -118,6 +144,7 @@ export function EvidenceWorkspace() {
       const report = data as NonNullable<Vault["project"]>;
       update({ project: report, selectedIds: report.evidence.slice(0, 8).map(({ id }) => id), confirmed: false, contribution: "", asset: "", bullet: "", citationIds: [] });
       setShowReview(false);
+      setOriginal("");
       setConsent(false);
       setNotice(`Imported ${report.evidence.length} source excerpts.`);
     } catch (failure) {
@@ -137,6 +164,8 @@ export function EvidenceWorkspace() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "The bullet could not be drafted.");
       update({ bullet: data.bullet, asset: data.bullet, citationIds: data.sourceIds });
+      setOriginal("");
+      setActiveClaim(0);
       setShowReview(true);
       setConsent(false);
       setNotice("Draft ready for review.");
@@ -146,26 +175,33 @@ export function EvidenceWorkspace() {
   }
 
   return (
-    <div className="bg-[#f8f9f7] text-slate-950">
-      <div className="container-shell py-8 sm:py-12">
-        <div className="flex flex-wrap items-end justify-between gap-5 border-b border-slate-200 pb-6">
+    <div className={styles.workspace}>
+      <header className={styles.header}>
+        <div className={`container-shell ${styles.headerInner}`}>
           <div>
-            <h1 className="text-3xl font-semibold sm:text-4xl">Career evidence workspace</h1>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600">Connect project sources to the role requirements and claims in your application.</p>
+            <h1>Career evidence workspace</h1>
+            <p>Connect project sources to the role requirements and claims in your application.</p>
           </div>
           <button type="button" className={buttonStyles({ variant: "secondary" })} disabled={!ready || Boolean(busy)} onClick={toggleSample}>
             {sampleActive ? "Exit sample" : "Open recruiter demo"}
           </button>
         </div>
-        {sampleActive && <p className="mt-5 border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">
+      </header>
+      <div className="container-shell">
+        {sampleActive && <p className={styles.sample}>
           Synthetic sample. Source excerpts and the draft are prewritten. Skill matching and claim checks run in your browser.
         </p>}
-        <div className="mt-6 grid gap-7 lg:grid-cols-[14rem_minmax(0,1fr)]">
-          <aside className="min-w-0">
-            <nav aria-label="Evidence workflow" className="grid grid-cols-2 gap-2 lg:grid-cols-1">
-              {nav.map(([id, label], index) => <button key={id} type="button" onClick={() => select(id)} aria-current={section === id ? "step" : undefined} disabled={Boolean(busy)}
-                className={`flex min-h-12 items-center gap-2 rounded-md border px-3 py-2 text-left text-sm font-medium transition-colors ${section === id ? "border-emerald-200 bg-emerald-50 text-emerald-950" : "border-transparent text-slate-700 hover:bg-white"}`}>
-                <span className="text-xs tabular-nums text-slate-500">{index + 1}</span>{label}
+        <div className={styles.layout}>
+          <aside className={styles.rail}>
+            <div className={styles.railInner}>
+            <div className={styles.context}>
+              <p>Active project</p>
+              <strong>{project?.name ?? "No repository imported"}</strong>
+              {project && <small>{selected.length} of {project.evidence.length} sources selected</small>}
+            </div>
+            <nav aria-label="Evidence workflow" className={styles.nav}>
+              {nav.map(([id, label, Icon]) => <button key={id} type="button" onClick={() => select(id)} aria-current={section === id ? "step" : undefined} disabled={Boolean(busy)}>
+                <Icon size={16} aria-hidden />{label}
               </button>)}
             </nav>
             <div className="mt-5 border-t border-slate-200 pt-4 text-sm">
@@ -187,12 +223,13 @@ export function EvidenceWorkspace() {
                   </div>}
               </div>}
             </div>
+            </div>
           </aside>
-          <section aria-label={nav.find(([id]) => id === section)?.[1]} aria-busy={Boolean(busy)} className="min-w-0 rounded-lg border border-slate-200 bg-white p-4 sm:p-7">
+          <section ref={panel} aria-label={nav.find(([id]) => id === section)?.[1]} aria-busy={Boolean(busy)} className={styles.panel}>
             {error && <p role="alert" className="mb-5 rounded border border-rose-200 bg-rose-50 p-3 text-sm text-rose-950">{error}</p>}
             <p role="status" className={notice ? "mb-4 text-sm font-medium text-emerald-800" : "sr-only"}>{notice}</p>
             {section === "project" && <>
-              <h2 className="text-2xl font-semibold">Repository evidence</h2>
+              <h2 tabIndex={-1}>Repository evidence</h2>
               {!sampleActive && <form onSubmit={importProject} className="mt-5 grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
                 <Field label="Public GitHub repository">
                   <Input type="url" required maxLength={260} value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://github.com/owner/repository" disabled={Boolean(busy)} />
@@ -204,20 +241,7 @@ export function EvidenceWorkspace() {
               </form>}
               {!project ? <p className="mt-6 border-t border-slate-200 pt-5 text-sm leading-6 text-slate-600">Import a public repository to inspect its languages, architecture and documented results. Only the repository address is sent to GitHub.</p> :
                 <div className="mt-6 space-y-6">
-                  <div className="border-y border-slate-200 py-4">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <GitBranch className="h-4 w-4 text-emerald-800" aria-hidden />
-                      <h3 className="break-all text-lg font-semibold">{project.name}</h3>
-                      {project.commit && <a href={`${project.url}/tree/${project.commit}`} target="_blank" rel="noreferrer" className="font-mono text-xs text-emerald-800 underline">{project.commit.slice(0, 8)}</a>}
-                    </div>
-                    <p className="mt-2 text-sm leading-6 text-slate-700">{project.description || "No repository description was available."}</p>
-                    <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
-                      <div><dt className="font-semibold">Languages</dt><dd className="mt-1 text-slate-600">{project.languages.join(", ") || "Unavailable"}</dd></div>
-                      <div><dt className="font-semibold">Architecture</dt><dd className="mt-1 break-words text-slate-600">{project.directories.join(", ") || "No top-level directories identified"}</dd></div>
-                      <div><dt className="font-semibold">Recognized skills</dt><dd className="mt-1 text-slate-600">{project.skills.join(", ") || "None recognized"}</dd></div>
-                      <div><dt className="font-semibold">Engineering scope</dt><dd className="mt-1 text-slate-600">{project.checks.length} API, test or delivery files identified in the selected tree.</dd></div>
-                    </dl>
-                  </div>
+                  <ProjectOverview project={project} contribution={state.contribution} confirmed={state.confirmed} />
                   <div className="space-y-3">
                     <h3 className="font-semibold">Evidence sources <span className="font-normal text-slate-600">({selected.length} selected)</span></h3>
                     {project.evidence.map((source) => {
@@ -242,7 +266,7 @@ export function EvidenceWorkspace() {
                 </div>}
             </>}
             {section === "match" && <>
-              <h2 className="text-2xl font-semibold">Job match</h2>
+              <h2 tabIndex={-1}>Job match</h2>
               <form className="mt-5 space-y-3" onSubmit={(event) => { event.preventDefault(); setShowMatch(true); }}>
                 <Field label="Job description">
                   <Textarea required rows={5} maxLength={6000} placeholder="Paste required and preferred qualifications." value={state.posting} onChange={(event) => { update({ posting: event.target.value }); setShowMatch(false); }} />
@@ -251,14 +275,15 @@ export function EvidenceWorkspace() {
               </form>
               {fit && <div className="mt-6 border-t border-slate-200 pt-5">
                 {fit.score === null ? <p role="status" className="text-sm text-slate-700">No recognized technical requirements. Add the technical qualifications from the posting.</p> : <>
-                  <div className="flex flex-wrap gap-6">
-                    <div><p className="text-sm text-slate-600">Technical role fit</p><p className="text-3xl font-semibold tabular-nums">{fit.score}%</p></div>
-                    <div><p className="text-sm text-slate-600">Repository evidence coverage</p><p className="text-3xl font-semibold tabular-nums">{fit.coverage}%</p></div>
-                    {state.confirmed && <div><p className="text-sm text-slate-600">Candidate notes alone</p><p className="text-3xl font-semibold tabular-nums">{candidateFit?.score}%</p></div>}
+                  <MatchOverview fit={fit} candidate={state.confirmed ? candidateFit?.score : null} />
+                  <p className="my-4 text-sm leading-6 text-slate-600">Required skills weigh twice as much as preferred skills. Direct matches receive full credit and related skills receive half. This lexical score measures technical fit. It does not estimate hiring probability or ATS results.</p>
+                  <div role="group" aria-label="Filter requirements" className={styles.filters}>
+                    {(["All requirements", "Gaps", "Matched"] as const).map((item) => (
+                      <button key={item} type="button" aria-pressed={matchFilter === item} onClick={() => setMatchFilter(item)}>{item}</button>
+                    ))}
                   </div>
-                  <p className="my-4 text-sm leading-6 text-slate-600">Required skills weigh twice as much as preferred skills. Direct matches receive full credit and related skills receive half. This score measures lexical match, separate from resume quality or ATS outcomes.</p>
                   <ul className="divide-y divide-slate-200">
-                    {fit.rows.map((row) => <li key={row.skill} className="py-4">
+                    {fit.rows.filter((row) => matchFilter === "All requirements" || (matchFilter === "Matched" ? row.credit === 1 : row.credit < 1)).map((row) => <li key={row.skill} className="py-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="font-semibold">{row.skill} <span className="text-xs font-normal text-slate-600">{row.weight === 2 ? "Required" : "Preferred"}</span></h3>
                         <Status>{row.status}</Status>
@@ -267,39 +292,48 @@ export function EvidenceWorkspace() {
                       <Sources sources={row.sources} />
                     </li>)}
                   </ul>
+                  {matchFilter !== "All requirements" && !fit.rows.some((row) => matchFilter === "Matched" ? row.credit === 1 : row.credit < 1) &&
+                    <p role="status" className="py-4 text-sm text-slate-600">No requirements in this view.</p>}
                   <button type="button" className={buttonStyles()} onClick={() => select("verify")}>Review resume claims <ArrowRight className="h-4 w-4" aria-hidden /></button>
                 </>}
               </div>}
             </>}
             {section === "verify" && <>
-              <h2 className="text-2xl font-semibold">Claim review</h2>
+              <h2 tabIndex={-1}>Claim review</h2>
               <p className="mt-2 text-sm leading-6 text-slate-600">Sources describe the project. Confirm your own role, dates and results before using a claim.</p>
-              <div className="mt-5 grid gap-4">
-                <Field label="Your contribution"><Textarea rows={3} value={state.contribution} disabled={Boolean(busy)} maxLength={1000} onChange={(event) => { update({ contribution: event.target.value, confirmed: false, asset: "", citationIds: [] }); setConsent(false); }} /></Field>
+              <div className={`mt-4 ${styles.verifyInput}`}>
+                <div className="min-w-0 space-y-3">
+                <Field label="Your contribution"><Textarea rows={2} value={state.contribution} disabled={Boolean(busy)} maxLength={1000} onChange={(event) => { update({ contribution: event.target.value, confirmed: false, asset: "", citationIds: [] }); setConsent(false); setOriginal(""); }} /></Field>
                 <label className="flex items-start gap-2 text-sm"><input className="mt-1" type="checkbox" checked={state.confirmed} disabled={!state.contribution.trim() || Boolean(busy)} onChange={(event) => { update({ confirmed: event.target.checked }); setConsent(false); }} /> I confirm this describes my contribution.</label>
-                <Field label="Resume bullet to check"><Textarea rows={3} value={state.bullet} disabled={Boolean(busy)} maxLength={1200} onChange={(event) => { update({ bullet: event.target.value }); setShowReview(false); }} /></Field>
+                </div>
+                <div className="min-w-0 space-y-3">
+                <Field label="Resume bullet to check"><Textarea rows={2} value={state.bullet} disabled={Boolean(busy)} maxLength={1200} onChange={(event) => { update({ bullet: event.target.value }); setShowReview(false); setOriginal(""); }} /></Field>
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" className={buttonStyles()} onClick={() => setShowReview(true)} disabled={!state.bullet.trim() || Boolean(busy)}>Check claims</button>
-                  {sampleActive && <button type="button" className={buttonStyles({ variant: "secondary" })} onClick={() => {
-                    update({ bullet: sampleVault.bullet }); setShowReview(true);
-                  }}>Check sample claim</button>}
+                  <button type="button" className={buttonStyles()} onClick={() => { setActiveClaim(0); setShowReview(true); }} disabled={!state.bullet.trim() || Boolean(busy)}>Check claims</button>
+                  {sampleActive && state.bullet !== sampleVault.bullet && <button type="button" className={buttonStyles({ variant: "secondary" })} onClick={() => {
+                    update({ bullet: sampleVault.bullet }); setShowReview(true); setActiveClaim(1); setOriginal("");
+                  }}>Restore sample draft</button>}
                 </div>
               </div>
-              {claims.length > 0 && <ul className="mt-5 divide-y divide-slate-200 border-t border-slate-200">
-                {claims.map((claim, index) => <li key={index} className="py-4">
-                  <Status>{claim.status}</Status>
-                  <p className="mt-2 break-words font-medium">{claim.claim}</p>
-                  <p className="mt-1 text-sm leading-6 text-slate-600">{claim.reason}</p>
-                  <Sources sources={claim.sources} />
-                </li>)}
-              </ul>}
-              {showReview && safeContribution && claims.some(({ status }) => status === "Unsupported" || status === "Contradicted" || status === "Partially supported") &&
-                <div className="mt-4 border border-emerald-200 bg-emerald-50 p-4">
-                  <h3 className="font-semibold">Safer version · candidate-confirmed</h3>
-                  <p className="mt-2 whitespace-pre-wrap break-words text-sm">{state.contribution}</p>
-                  <button type="button" className="mt-3 font-semibold text-emerald-900 underline" onClick={() => {
-                    update({ bullet: state.contribution, asset: state.contribution, citationIds: [] }); setNotice("Safer version applied.");
-                  }}>Use confirmed contribution</button>
+                </div>
+              <ClaimInspector claims={claims} selected={activeClaim} onSelect={setActiveClaim} status={(value) => <Status>{value}</Status>} />
+              {(original || showReview && safeContribution && claims.some(({ status }) => status === "Unsupported" || status === "Contradicted" || status === "Partially supported")) &&
+                <div className={styles.compare}>
+                  <div className={styles.originalDraft}>
+                    <h3 className="text-sm font-semibold">Original draft</h3>
+                    <p>{original || state.bullet}</p>
+                  </div>
+                  <div className={styles.saferDraft}>
+                    <h3 className="text-sm font-semibold">Safer version</h3>
+                    <p>{state.contribution}</p>
+                    <p className="text-xs">Based on your confirmed contribution.</p>
+                    {!original && <button type="button" className="mt-3 font-semibold text-emerald-900 underline" aria-disabled={Boolean(busy)} disabled={Boolean(busy)} onClick={() => {
+                      setOriginal(state.bullet);
+                      setActiveClaim(0);
+                      update({ bullet: state.contribution, asset: state.contribution, citationIds: [] });
+                      setNotice("Safer version applied.");
+                    }}>Use confirmed contribution</button>}
+                  </div>
                 </div>}
               {!sampleActive && safeContribution && selected.length > 0 && <div className="mt-6 border-t border-slate-200 pt-5">
                 <label className="flex items-start gap-2 text-sm leading-6"><input type="checkbox" className="mt-1" checked={consent} disabled={Boolean(busy)} onChange={(event) => setConsent(event.target.checked)} />
@@ -324,16 +358,30 @@ export function EvidenceWorkspace() {
                 </div>}
               </div>}
             </>}
+            {section === "vault" && <>
+              <h2 tabIndex={-1}>Evidence vault</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-600">{sampleActive ? "Synthetic sample. Changes here stay in this session." : "One project is stored in this browser. Importing another repository replaces it."}</p>
+              {project && <div className="mt-5"><ProjectOverview project={project} contribution={state.contribution} confirmed={state.confirmed} /></div>}
+              <dl className="mt-5 divide-y divide-slate-200 border-y border-slate-200 text-sm">
+                <div className="py-3"><dt className="font-semibold">Saved job description</dt><dd className="mt-2 whitespace-pre-wrap break-words text-slate-700">{state.posting || "No role saved."}</dd></div>
+                <div className="py-3"><dt className="font-semibold">Saved resume asset</dt><dd className="mt-2 break-words text-slate-700">{state.asset || "No draft saved."}</dd></div>
+              </dl>
+              <button type="button" className={buttonStyles({ className: "mt-4", variant: "secondary" })} onClick={() => select("project")}>View repository sources</button>
+            </>}
             {section === "interview" && <>
-              <h2 className="text-2xl font-semibold">Interview prep</h2>
+              <h2 tabIndex={-1}>Interview prep</h2>
               <p className="mt-2 text-sm text-slate-600">Practice prompts drawn from the selected source types.</p>
               {!selected.length && <p className="mt-5 text-sm">Import a repository and select excerpts to anchor your practice.</p>}
-              {selected.slice(0, 5).map((source) => <article key={source.id} className="mt-5 border-t border-slate-200 pt-4">
+              <div className={styles.interview}>{selected.slice(0, 5).map((source) => <article key={source.id}>
                 <h3 className="flex items-start gap-2 break-words font-semibold"><FileText className="mt-0.5 h-4 w-4 shrink-0 text-emerald-800" aria-hidden />
                   {/test|workflow/i.test(source.title) ? "What failure does this check catch, and what would you test next?" : "What decision or trade-off can you explain from this source?"}</h3>
                 <p className="mt-2 text-sm leading-6 text-slate-600">Name the problem, cite the implementation or check, explain your contribution, then describe how you would verify the outcome.</p>
-                <Sources sources={[source]} />
-              </article>)}
+                <details className="mt-2 text-sm">
+                  <summary className="cursor-pointer font-medium text-emerald-900">View source and answer outline</summary>
+                  <ClaimExcerpt source={source} />
+                  {state.confirmed && <p className="mt-2 text-sm leading-6 text-slate-700">Your contribution: {state.contribution}</p>}
+                </details>
+              </article>)}</div>
               {selected.length > 0 && <p className="mt-5 text-sm text-slate-700">Follow-up: Which part did you personally change, and what would you do differently?</p>}
             </>}
           </section>

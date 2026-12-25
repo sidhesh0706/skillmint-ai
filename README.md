@@ -4,7 +4,7 @@ SkillMint turns GitHub project evidence and candidate-confirmed contributions in
 
 [Live site](https://skillmint-ai.vercel.app/) · [Existing career tools](https://skillmint-ai.vercel.app/tools)
 
-This branch introduces the Evidence Workspace at `/workspace` and the no-key recruiter demo at `/workspace?demo=1`. The demo uses prewritten synthetic sources and runs the matching and verification logic locally.
+The Evidence Workspace is at `/workspace`. The recruiter demo at `/workspace?demo=1` uses prewritten synthetic sources and runs matching and claim verification locally.
 
 ## Product Walkthrough
 
@@ -50,7 +50,7 @@ Required technical skills carry weight 2 and preferred skills weight 1. Exact al
 | Deterministic unsupported-content fixtures | 30 of 30 flagged, including 15 figures and 15 technologies |
 | Fixture drafts with flagged content after contribution-only rewrite | 0 of 30 |
 | Unit and mocked integration tests | 45 passing, including all six existing tool handlers |
-| Browser end-to-end tests | 4 passing, including 1440px, 820px and 390px demo flows |
+| Browser end-to-end tests | Demo, vault persistence, and the six tool layouts at desktop, tablet, and mobile widths |
 
 These fixtures seed unsupported claims intentionally. Their results measure rule coverage, not the frequency of hallucinations in general use. The optional live evaluation compares LLM-only and evidence-constrained generation against the same synthetic inputs. It reports valid JSON, successful drafts, flagged claims and latency. Default budget is three cases per arm. Supply `GROQ_API_KEY` and set `SKILLMINT_EVAL_LIMIT` to change the budget. A live benchmark has not been published.
 

@@ -1,14 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import {
-  ArrowRight,
-  BriefcaseBusiness,
-  FileText,
-  MessageCircleQuestion,
-  PanelsTopLeft,
-  Send,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { HomeFeaturedTools } from "@/components/home-featured-tools";
 import { HeroSection } from "@/components/home/hero-section";
 import { JsonLd } from "@/components/json-ld";
@@ -20,38 +12,26 @@ import {
 const workflowSteps: Array<{
   title: string;
   description: string;
-  outcome: string;
-  icon: LucideIcon;
 }> = [
   {
     title: "Import experience",
     description: "Bring in a public GitHub project and add your contribution.",
-    outcome: "Repository import",
-    icon: FileText,
   },
   {
     title: "Extract evidence",
     description: "Review source excerpts and the technical skills they document.",
-    outcome: "Evidence review",
-    icon: MessageCircleQuestion,
   },
   {
     title: "Match the role",
     description: "Compare your evidence with the target posting.",
-    outcome: "JD match",
-    icon: BriefcaseBusiness,
   },
   {
     title: "Generate assets",
     description: "Reuse your contribution across your resume, profile and letter.",
-    outcome: "LinkedIn + cover letter",
-    icon: PanelsTopLeft,
   },
   {
     title: "Verify and prepare",
     description: "Check draft claims and practice interview questions tied to sources.",
-    outcome: "Claim and interview review",
-    icon: Send,
   },
 ];
 
@@ -98,166 +78,25 @@ export default function Home() {
 
       <HeroSection />
 
-      <section className="surface-band py-10 sm:py-12">
-        <div className="container-shell section-reveal">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.15em] text-emerald-700">
-                One connected workflow
-              </p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-4xl">
-                From rough notes to a ready application.
-              </h2>
-            </div>
-            <p className="max-w-xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
-              Start with proof, test it against the role, then reuse the best
-              language across the rest of your application.
-            </p>
+      <section className="border-b border-[#dce2d8] bg-[#f6f5ed] py-10 sm:py-14">
+        <div className="container-shell grid gap-7 md:grid-cols-[.9fr_1.1fr]">
+          <div>
+            <h2 className="max-w-lg font-serif text-3xl font-normal leading-tight text-[#172f26] sm:text-[2.65rem]">Every strong claim starts with a source.</h2>
+            <p className="mt-4 max-w-md text-sm leading-7 text-slate-700">Project files can establish what was built. Your contribution explains what you personally did. SkillMint keeps the two visible throughout your application.</p>
+            <Link href="/workspace?demo=1" className="group mt-5 inline-flex min-h-11 items-center gap-2 font-semibold text-emerald-900">
+              Follow the evidence <ArrowRight size={16} className="motion-safe:transition-transform motion-safe:group-hover:translate-x-1" aria-hidden />
+            </Link>
           </div>
-
-          <div className="home-workflow-grid mt-7">
-            {workflowSteps.map((step, index) => {
-              const Icon = step.icon;
-
-              return (
-                <article
-                  key={step.title}
-                  className="home-workflow-step"
-                  style={{ animationDelay: `${index * 70}ms` }}
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="home-workflow-icon">
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <span className="text-xs font-semibold text-slate-400">
-                      0{index + 1}
-                    </span>
-                  </div>
-                  <p className="mt-5 text-xs font-semibold uppercase tracking-[0.12em] text-emerald-700">
-                    {step.outcome}
-                  </p>
-                  <h3 className="mt-2 font-semibold text-slate-950">
-                    {step.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">
-                    {step.description}
-                  </p>
-                </article>
-              );
-            })}
-          </div>
+          <ol className="divide-y divide-[#d2dcd2] border-y border-[#d2dcd2]">
+            {workflowSteps.map((step, index) => (
+              <li key={step.title} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-3 py-3">
+                <span aria-hidden className="font-mono text-sm text-emerald-800">0{index + 1}</span>
+                <div><h3 className="text-sm font-semibold text-[#172f26]">{step.title}</h3><p className="mt-1 text-sm leading-6 text-slate-700">{step.description}</p></div>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
-
-      <section className="soft-stage py-10 sm:py-12">
-        <div className="container-shell section-reveal">
-          <div className="transformation-panel rounded-[1.75rem] border border-slate-200 p-5 sm:p-7">
-            <div className="grid gap-7 lg:grid-cols-[0.72fr_1.28fr] lg:items-center">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.15em] text-emerald-700">
-                  Example transformation
-                </p>
-                <h2 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-4xl">
-                  Make the proof easier to see.
-                </h2>
-                <p className="mt-4 max-w-lg leading-7 text-slate-600">
-                  SkillMint strengthens structure, action verbs, keywords, and
-                  impact without inventing claims.
-                </p>
-                <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-line">
-                  <div className="flex items-center justify-between text-sm font-semibold">
-                    <span className="text-slate-500" aria-hidden="true">
-                      Bullet strength
-                    </span>
-                    <span className="sr-only">
-                      Bullet strength improved from 68 to 91 out of 100.
-                    </span>
-                    <span
-                      className="flex items-center gap-2 text-emerald-700"
-                      aria-hidden="true"
-                    >
-                      <span>68</span>
-                      <ArrowRight className="h-4 w-4" />
-                      <span>91</span>
-                    </span>
-                  </div>
-                  <div
-                    className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100"
-                    role="progressbar"
-                    aria-label="Improved bullet strength"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={91}
-                    aria-valuetext="91 out of 100"
-                  >
-                    <span className="score-fill block h-full w-[91%] rounded-full bg-emerald-500" />
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <div className="grid gap-3 sm:grid-cols-[0.72fr_1.28fr]">
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                      Before
-                    </p>
-                    <p className="mt-3 text-lg leading-7 text-slate-700">
-                      Made dashboard for sales data.
-                    </p>
-                  </div>
-                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">
-                      After
-                    </p>
-                    <p className="mt-3 text-lg leading-8 text-slate-800">
-                      <mark className="rounded bg-emerald-100 px-1 text-slate-950">
-                        Built
-                      </mark>{" "}
-                      an interactive sales dashboard using{" "}
-                      <mark className="rounded bg-cyan-100 px-1 text-slate-950">
-                        SQL and Excel
-                      </mark>{" "}
-                      to track weekly pipeline trends and{" "}
-                      <mark className="rounded bg-amber-100 px-1 text-slate-950">
-                        identify underperforming regions faster
-                      </mark>
-                      .
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      "Action verb",
-                      "Tools",
-                      "Clear impact",
-                      "ATS language",
-                    ].map((item) => (
-                      <span
-                        key={item}
-                        className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600"
-                      >
-                        {item}
-                      </span>
-                    ))}
-                  </div>
-                  <Link
-                    href="/tools/resume-bullet-generator"
-                    className="group inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-emerald-700"
-                  >
-                    Use this pattern
-                    <ArrowRight
-                      className="h-4 w-4 transition-transform group-hover:translate-x-1"
-                      aria-hidden="true"
-                    />
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <section className="surface-band py-10 sm:py-12">
         <div className="container-shell section-reveal">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -266,7 +105,7 @@ export default function Home() {
                 Featured tools
               </p>
               <h2 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-4xl">
-                Start with the tool your application needs next.
+                Build the rest of your application.
               </h2>
             </div>
             <Link href="/tools" className="button-secondary group self-start">
