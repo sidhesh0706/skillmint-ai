@@ -119,18 +119,21 @@ export async function importRepository(value: unknown, send: typeof fetch = fetc
   if (!repo.default_branch || (repo.size ?? 0) > 500_000) {
     throw new HttpError(422, "This repository is empty or too large for bounded analysis.");
   }
-  const [revision, languages] = await Promise.all([
-    get<{ sha: string; commit: { tree: { sha: string } } }>(`/commits/${encodeURIComponent(repo.default_branch)}`, 220_000),
+  // Branch metadata includes the pinned commit and tree without the commit's file diffs.
+  const [branch, languages] = await Promise.all([
+    get<{ commit?: { sha?: string; commit?: { tree?: { sha?: string } } } }>(`/branches/${encodeURIComponent(repo.default_branch)}`, 50_000),
     get<Record<string, number>>("/languages", 20_000),
   ]);
-  if (!shaPattern.test(revision.sha) || !shaPattern.test(revision.commit.tree.sha)) {
+  const revision = branch.commit?.sha;
+  const treeSha = branch.commit?.commit?.tree?.sha;
+  if (typeof revision !== "string" || typeof treeSha !== "string" || !shaPattern.test(revision) || !shaPattern.test(treeSha)) {
     throw new HttpError(502, "GitHub did not return a usable revision.");
   }
-  const tree = await get<{ tree: Entry[]; truncated?: boolean }>(`/git/trees/${revision.commit.tree.sha}?recursive=1`, 400_000);
+  const tree = await get<{ tree: Entry[]; truncated?: boolean }>(`/git/trees/${treeSha}?recursive=1`, 400_000);
   const entries = tree.tree.filter(({ path }) => /^[\w./@+()[\]-]{1,200}$/.test(path) &&
     path.split("/").every((part) => part && part !== "." && part !== ".."));
-  const revisionLink = `${url}/tree/${revision.sha}`;
-  const fileLink = (path: string) => `${url}/blob/${revision.sha}/${path.split("/").map(encodeURIComponent).join("/")}`;
+  const revisionLink = `${url}/tree/${revision}`;
+  const fileLink = (path: string) => `${url}/blob/${revision}/${path.split("/").map(encodeURIComponent).join("/")}`;
   const files = entries.filter((entry) => entry.type === "blob");
   const allowed = files.filter(({ path, size }) => allowedFile(path) && typeof size === "number" && size <= 26_000);
   const priority = (path: string) => rootFiles.test(path) ? 0 : selectedDocs.test(path) ? 1 : 2;
@@ -151,7 +154,7 @@ export async function importRepository(value: unknown, send: typeof fetch = fetc
     evidence.push({ id: `path-${path}`, title: path, text: `${label}: ${path}`, url: fileLink(path), kind: "repository" });
   }
   const outcomes = await Promise.allSettled(chosen.map(async ({ path: file }) => {
-    const content = await get<{ encoding: string; content: string }>(`/contents/${file.split("/").map(encodeURIComponent).join("/")}?ref=${revision.sha}`, 41_000);
+    const content = await get<{ encoding: string; content: string }>(`/contents/${file.split("/").map(encodeURIComponent).join("/")}?ref=${revision}`, 41_000);
     if (content.encoding !== "base64" || typeof content.content !== "string") return null;
     const text = extractFile(file, Buffer.from(content.content, "base64").toString("utf8"));
     return text ? { id: `file-${file}`, title: file, text, url: fileLink(file), kind: "repository" as const } : null;
@@ -164,7 +167,7 @@ export async function importRepository(value: unknown, send: typeof fetch = fetc
     outcomes.some((item) => item.status === "rejected" || !item.value)) {
     limitations.push("This report covers a bounded selection. Some repository content was omitted or unavailable.");
   }
-  return { name: `${owner}/${name}`, url, commit: revision.sha, description, languages: Object.keys(languages),
+  return { name: `${owner}/${name}`, url, commit: revision, description, languages: Object.keys(languages),
     skills: findSkills(evidence.map(({ text }) => text).join("\n")), directories, checks: signals.map(({ path }) => path),
     evidence: evidence.sort((a, b) => Number(b.id.startsWith("file-")) - Number(a.id.startsWith("file-"))), limitations };
 }

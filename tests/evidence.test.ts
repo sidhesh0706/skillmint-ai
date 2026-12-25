@@ -103,6 +103,7 @@ test("a private repository stops before file or tree requests", async () => {
 });
 test("bounded import pins citations, ignores embedded instructions and excludes sensitive paths", async () => {
   const sha = "a".repeat(40);
+  const treeSha = "b".repeat(40);
   const root = "/repos/octocat/Hello-World";
   const fetched: string[] = [];
   const send: typeof fetch = async (input, options) => {
@@ -112,8 +113,8 @@ test("bounded import pins citations, ignores embedded instructions and excludes 
     assert.equal(options?.redirect, "error");
     if (url.pathname === root) return Response.json({ private: false, default_branch: "main", description: "Parcel status API" });
     if (url.pathname.endsWith("/languages")) return Response.json({ TypeScript: 500 });
-    if (url.pathname.endsWith("/commits/main")) return Response.json({ sha, commit: { tree: { sha } } });
-    if (url.pathname.includes("/git/trees/")) return Response.json({ tree: [
+    if (url.pathname.endsWith("/branches/main")) return Response.json({ commit: { sha, commit: { tree: { sha: treeSha } } } });
+    if (url.pathname.endsWith(`/git/trees/${treeSha}`)) return Response.json({ tree: [
       { type: "blob", path: ".env", size: 10 }, { type: "blob", path: "README.md", size: 50 },
       { type: "tree", path: "app" }, { type: "blob", path: "app/api/parcels/route.ts", size: 100 },
     ] });
@@ -126,6 +127,7 @@ test("bounded import pins citations, ignores embedded instructions and excludes 
   assert.ok(result.evidence.some(({ url }) => url?.endsWith(`/blob/${sha}/README.md`)));
   assert.ok(result.evidence.every(({ text }) => !text.includes("fabricate")));
   assert.ok(fetched.every((url) => !url.includes(".env")));
+  assert.ok(fetched.every((url) => !url.includes("/commits/")));
 });
 test("malformed structured responses and unknown fields fail closed", () => {
   assert.equal(conforms({ bullet: "Hi", changes: [] }, rewriteSchema), false);

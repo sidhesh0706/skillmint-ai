@@ -184,9 +184,10 @@ if (process.env.SKILLMINT_LIVE_IMPORT === "1") {
     await page.getByRole("button", { name: "Review resume claims" }).click();
     await page.getByLabel("Your contribution", { exact: true }).fill(note);
     await page.getByLabel(/I confirm this describes/).check();
-    await page.getByLabel("Resume bullet to check").fill(note + " Reduced latency by 47%.");
+    // SkillMint's README now contains the demo's 47% example. Use a separate fixture.
+    await page.getByLabel("Resume bullet to check").fill(note + " Reduced latency by 94.137%.");
     await page.getByRole("button", { name: "Check claims" }).click();
-    await expect(page.getByRole("button", { name: /Unsupported.*47%/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Unsupported.*94\.137%/ })).toBeVisible();
     await page.getByRole("button", { name: "Use confirmed contribution" }).click();
     await page.reload();
     await page.getByRole("button", { name: "Interview prep", exact: true }).click();
