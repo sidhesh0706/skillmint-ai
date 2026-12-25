@@ -1,77 +1,27 @@
-import { ArrowRight, Check, Sparkles } from "lucide-react";
-import { InteractiveProductDemo } from "@/components/home/interactive-product-demo";
-import { TrackedLink } from "@/components/tracked-link";
-import styles from "./hero-section.module.css";
-
-const trustSignals = [
-  "No signup",
-  "Browser-only history",
-  "Truth-first rewrites",
-  "ATS-friendly outputs",
-];
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { EvidencePreview } from "@/components/evidence/preview";
+import styles from "./hero.module.css";
 
 export function HeroSection() {
   return (
-    <section className={styles.hero} aria-labelledby="home-hero-title">
-      <div className={styles.shell}>
-        <div className={styles.copy}>
-          <div className={styles.eyebrow}>
-            <Sparkles aria-hidden="true" />
-            Free AI career workspace
-          </div>
-
-          <h1 id="home-hero-title" className={styles.headline}>
-            Turn real experience into
-            <span> job-ready career assets.</span>
+    <section className={styles.hero}>
+      <div className="container-shell">
+        <div className={styles.intro}>
+          <h1>
+            Turn real experience into <em>evidence-backed</em> career opportunities.
           </h1>
-
-          <p className={styles.subheadline}>
-            Build stronger resume bullets, match job descriptions, and carry
-            the same truthful proof into LinkedIn and cover letters.
+          <p>
+            Trace your resume claims back to the work. Start with a GitHub project, compare it with a role, and see what your evidence supports.
           </p>
-
           <div className={styles.actions}>
-            <TrackedLink
-              href="/tools/resume-bullet-generator"
-              className={styles.primaryAction}
-              eventName="homepage_cta_click"
-              eventPayload={{ cta: "generate_resume_bullets" }}
-            >
-              Generate resume bullets
-              <ArrowRight className={styles.actionArrow} aria-hidden="true" />
-            </TrackedLink>
-            <TrackedLink
-              href="/tools"
-              className={styles.secondaryAction}
-              eventName="homepage_cta_click"
-              eventPayload={{ cta: "explore_application_tools" }}
-            >
-              Explore application tools
-              <ArrowRight className={styles.actionArrow} aria-hidden="true" />
-            </TrackedLink>
+            <Link href="/workspace?demo=1" className={styles.primary}>
+              Try recruiter demo <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+            <Link href="/workspace" className={styles.secondary}>Import a project</Link>
           </div>
-
-          <div className={styles.trustGrid} aria-label="Workspace benefits">
-            {trustSignals.map((signal, index) => (
-              <span
-                key={signal}
-                className={styles.trustSignal}
-                style={{ animationDelay: `${280 + index * 55}ms` }}
-              >
-                <Check aria-hidden="true" />
-                {signal}
-              </span>
-            ))}
-          </div>
-
-          <p className={styles.proofNote}>
-            One honest experience in. Four polished application assets out.
-          </p>
         </div>
-
-        <div className={styles.demoStage}>
-          <InteractiveProductDemo />
-        </div>
+        <EvidencePreview />
       </div>
     </section>
   );

@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { readVault } from "@/lib/evidence/vault";
 import {
   AlertTriangle,
   Check,
@@ -112,7 +113,7 @@ function renderField(
 function formatResultText(result: GenericToolResult) {
   return [
     result.title,
-    result.score ? `Overall score: ${result.score}/100` : "",
+    result.score != null ? `Overall score: ${result.score}/100` : "",
     result.summary,
     "",
     ...(result.scores?.length
@@ -205,6 +206,20 @@ export function GenericToolWorkspace({ slug }: GenericToolWorkspaceProps) {
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
 
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("evidence") !== "1") return;
+    const saved = readVault();
+    if (!saved.asset || !saved.confirmed) return;
+    const contribution = saved.contribution;
+    const project = saved.project;
+    const inputs: Record<string, ToolFormValues> = {
+      "project-to-resume": { projectName: project?.name ?? "", projectDescription: project?.description ?? "", contribution },
+      "cover-letter-generator": { background: contribution, strongestProof: saved.asset, jobDescription: saved.posting },
+      "linkedin-headline-generator": { achievements: contribution },
+    };
+    if (inputs[tool.slug]) setForm((current) => ({ ...current, ...inputs[tool.slug] }));
+  }, [tool.slug]);
+
   const outputText = useMemo(
     () => (result ? formatResultText(result) : ""),
     [result],
@@ -275,7 +290,8 @@ export function GenericToolWorkspace({ slug }: GenericToolWorkspaceProps) {
       return;
     }
 
-    await navigator.clipboard.writeText(outputText);
+    try { await navigator.clipboard.writeText(outputText); }
+    catch { showToast("Clipboard unavailable. Select the text or download it instead."); return; }
     trackEvent("copy_clicked", { tool: tool.slug });
     showToast("Copied.");
   }
@@ -332,11 +348,11 @@ export function GenericToolWorkspace({ slug }: GenericToolWorkspaceProps) {
             <dd>{result ? "Ready" : "Waiting"}</dd>
           </div>
           <div>
-            <dt>{presentation.scoreLabel}</dt>
+            <dt>{tool.slug === "job-description-match" ? presentation.scoreLabel : "Review"}</dt>
             <dd>
               {typeof result?.score === "number"
                 ? `${result.score}/100`
-                : "Pending"}
+                : tool.slug === "job-description-match" ? (result ? "No skills found" : "Pending") : "Qualitative"}
             </dd>
           </div>
           <div>

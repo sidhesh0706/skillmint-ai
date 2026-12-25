@@ -43,7 +43,7 @@ const presentations: Record<PurposeToolSlug, PurposeToolPresentation> = {
   "resume-roast": {
     workspaceTitle: "Resume critique workspace",
     workspaceDescription:
-      "Paste a real resume section, then review recruiter-level scores, weak phrases, and stronger alternatives.",
+      "Review a resume section for weak wording, missing context, and stronger alternatives.",
     composerLabel: "Resume review input",
     composerTitle: "Paste the resume section to critique",
     composerDescription:
@@ -55,7 +55,7 @@ const presentations: Record<PurposeToolSlug, PurposeToolPresentation> = {
     loadingSteps: [
       "Reading your resume section",
       "Finding weak phrases",
-      "Scoring recruiter clarity",
+      "Checking clarity",
       "Rewriting stronger bullets",
     ],
     studioLabel: "Recruiter critique",
@@ -94,8 +94,7 @@ const presentations: Record<PurposeToolSlug, PurposeToolPresentation> = {
       { label: "Clarity", value: "Needs focus" },
       { label: "Impact", value: "Too passive" },
       { label: "Metrics", value: "Missing" },
-      { label: "Weak phrases", value: "2 found" },
-      { label: "ATS readiness", value: "Review" },
+      { label: "Weak phrases", value: "1 found" },
     ],
     outputSignals: [
       "Recruiter-style critique",
@@ -124,7 +123,7 @@ const presentations: Record<PurposeToolSlug, PurposeToolPresentation> = {
     studioLabel: "Role alignment",
     studioTitle: "Job match report",
     studioDescription:
-      "Review matched evidence, missing keywords, tailored rewrites, and overclaiming warnings.",
+      "Compare required and preferred skills with the terms in your resume.",
     scoreLabel: "Match score",
     warningLabel: "Overclaiming checks",
     fieldGroups: [
@@ -148,15 +147,14 @@ const presentations: Record<PurposeToolSlug, PurposeToolPresentation> = {
     ],
     optionalFields: ["targetRole"],
     previewMetrics: [
-      { label: "Match score", value: "78%" },
-      { label: "Missing keywords", value: "4 gaps" },
-      { label: "Matched skills", value: "6 found" },
-      { label: "Overclaiming risk", value: "Low" },
+      { label: "Match score", value: "50%" },
+      { label: "Missing skills", value: "2 gaps" },
+      { label: "Matched skills", value: "SQL, Python" },
     ],
     outputSignals: [
       "Matched and missing keywords",
       "Truthful tailoring guidance",
-      "Role-specific rewrites",
+      "Weighted requirements",
     ],
   },
   "project-to-resume": {
@@ -224,9 +222,9 @@ const presentations: Record<PurposeToolSlug, PurposeToolPresentation> = {
     previewMetrics: [
       { label: "Technical clarity", value: "Strong" },
       { label: "Ownership", value: "Clear" },
-      { label: "Tools", value: "4 found" },
+      { label: "Tools", value: "React" },
       { label: "Impact", value: "Needs proof" },
-      { label: "ATS keywords", value: "7 found" },
+      { label: "Keywords", value: "Dashboard" },
     ],
     outputSignals: [
       "Five resume bullets",

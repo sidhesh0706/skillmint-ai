@@ -7,7 +7,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const baseUrl = process.argv[2] || "http://127.0.0.1:3000";
 
 const routeMarkers = new Map([
-  ["/", "job-ready career assets."],
+  ["/", "career opportunities."],
+  ["/workspace", "Career evidence workspace"],
   ["/tools", "Build your application kit"],
   ["/resources", "Practical resume guides, curated for the next application."],
   ["/tools/resume-bullet-generator", "Resume Bullet Generator"],
@@ -164,8 +165,8 @@ async function checkRoute(path, marker) {
 
   if (path === "/") {
     assert(
-      body.includes("Bullet strength improved from 68 to 91 out of 100."),
-      "Homepage score comparison is missing accessible text.",
+      body.includes("Unsupported metric") && body.includes("Synthetic example"),
+      "Homepage evidence preview must label its sample and unsupported claim.",
     );
     assert(
       !body.includes("Bullet strength 6891"),

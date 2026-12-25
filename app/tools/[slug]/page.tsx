@@ -1,19 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  BarChart3,
-  FileDown,
-  ShieldCheck,
-  Sparkles,
-  Wand2,
-} from "lucide-react";
+import { ArrowUpRight, ChevronRight } from "lucide-react";
 import { ComingSoonTool } from "@/components/coming-soon-tool";
 import { GenericToolWorkspace } from "@/components/generic-tool-workspace";
-import { ToolIdentityPanel } from "@/components/generic-tool-workspace/tool-identity-panel";
 import { JsonLd } from "@/components/json-ld";
-import { PremiumPageShell } from "@/components/premium-page-shell";
 import { ToolWorkspace } from "@/components/tool-workspace";
-import { TrustPills } from "@/components/trust-pills";
 import { getToolBySlug, tools } from "@/data/tool-config";
 import {
   breadcrumbSchema,
@@ -31,29 +23,6 @@ export function generateStaticParams() {
     slug: tool.slug,
   }));
 }
-
-const liveToolHighlights = [
-  {
-    label: "Guided workspace",
-    icon: Sparkles,
-  },
-  {
-    label: "Scored results",
-    icon: BarChart3,
-  },
-  {
-    label: "Truthful rewrites",
-    icon: Wand2,
-  },
-  {
-    label: "Copy/export ready",
-    icon: FileDown,
-  },
-  {
-    label: "Secure workflow",
-    icon: ShieldCheck,
-  },
-];
 
 export async function generateMetadata({
   params,
@@ -126,63 +95,23 @@ export default async function ToolPage({ params }: ToolPageProps) {
           ]),
         ]}
       />
-      {tool.slug === "resume-bullet-generator" ? (
-        <section className="resume-tool-intro">
-          <div className="container-shell">
-            <div className="resume-tool-intro-inner">
-              <div className="flex min-w-[15rem] shrink-0 items-center gap-3">
-                <span className="resume-tool-mark">
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-700">
-                      {tool.category}
-                    </p>
-                    <span className="resume-live-status">Live</span>
-                  </div>
-                  <h1 className="mt-0.5 text-lg font-semibold leading-tight tracking-[-0.035em] text-slate-950 sm:whitespace-nowrap sm:text-2xl">
-                    {tool.name}
-                  </h1>
-                </div>
-              </div>
-
-              <p className="hidden max-w-xl text-sm leading-6 text-slate-600 lg:block">
-                Turn honest work notes into five scored, recruiter-ready bullets
-                with keyword and rewrite guidance.
-              </p>
-
-              <div className="resume-tool-signals">
-                {liveToolHighlights.slice(0, 3).map((highlight) => {
-                  const Icon = highlight.icon;
-
-                  return (
-                    <span key={highlight.label} className="resume-tool-signal">
-                      <Icon
-                        className="h-3.5 w-3.5 text-emerald-600"
-                        aria-hidden="true"
-                      />
-                      {highlight.label}
-                    </span>
-                  );
-                })}
-              </div>
+      <header className="career-tool-header">
+        <div className="container-shell">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs font-medium">
+            <Link href="/tools">Career tools</Link><ChevronRight size={13} aria-hidden /> <span>{tool.category}</span>
+          </nav>
+          <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h1>{tool.name}</h1>
+              <p>{tool.longDescription}</p>
             </div>
+            <Link href="/workspace" className="career-tool-evidence">
+              Evidence workspace <ArrowUpRight size={15} aria-hidden />
+            </Link>
           </div>
-        </section>
-      ) : (
-        <PremiumPageShell
-          eyebrow={tool.category}
-          title={tool.name}
-          description={tool.longDescription}
-          side={<ToolIdentityPanel slug={tool.slug} icon={tool.icon} />}
-          compact
-        >
-          <TrustPills />
-        </PremiumPageShell>
-      )}
-
-      <section className="workspace-shell py-4 sm:py-5">
+        </div>
+      </header>
+      <section className="workspace-shell career-tool-surface py-5 sm:py-7">
         <div className="container-shell">
           <div>
             {tool.slug === "resume-bullet-generator" ? (

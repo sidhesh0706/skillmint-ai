@@ -15,6 +15,7 @@ export function Header() {
   }, [pathname]);
 
   const links = [
+    { href: "/workspace", label: "Workspace" },
     { href: "/tools", label: "Tools" },
     { href: "/resources", label: "Resources" },
   ];
@@ -58,10 +59,10 @@ export function Header() {
             );
           })}
           <Link
-            href="/tools/resume-bullet-generator"
+            href="/workspace?demo=1"
             className="site-header-cta group ml-1 inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-white shadow-sm transition hover:bg-emerald-700"
           >
-            Build a bullet
+            Try demo
             <ArrowRight
               className="h-4 w-4 transition group-hover:translate-x-0.5"
               aria-hidden="true"
@@ -71,10 +72,10 @@ export function Header() {
 
         <div className="flex items-center gap-2 md:hidden">
           <Link
-            href="/tools/resume-bullet-generator"
+            href="/workspace"
             className="site-header-mobile-cta inline-flex min-h-10 items-center rounded-lg bg-slate-950 px-3 text-xs font-semibold text-white"
           >
-            Generate
+            Workspace
           </Link>
           <button
             type="button"

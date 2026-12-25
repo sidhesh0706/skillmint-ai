@@ -1,6 +1,6 @@
 # SkillMint AI Deployment Guide
 
-This guide covers the first production deployment of SkillMint AI to Vercel.
+Use the existing SkillMint Vercel project for previews and production deployments. Verify a feature branch preview before promoting changes.
 
 ## Pre-Deployment Checklist
 
@@ -16,6 +16,9 @@ Create `.env.local` for local AI generation:
 
 ```bash
 GROQ_API_KEY=your_groq_api_key_here
+GROQ_PRIMARY_MODEL=openai/gpt-oss-120b
+GROQ_LIGHTWEIGHT_MODEL=openai/gpt-oss-20b
+GITHUB_TOKEN=
 ```
 
 Confirm these routes work locally:
@@ -28,27 +31,9 @@ Confirm these routes work locally:
 - `http://localhost:3000/tools/interview-answer-coach`
 - `http://localhost:3000/tools/email-reply-assistant`
 
-## Push to GitHub
+## Preview Deployment
 
-If the repository is not connected to GitHub yet:
-
-```bash
-git status
-git add .
-git commit -m "Prepare SkillMint AI for Vercel deployment"
-git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/skillmint-ai.git
-git push -u origin main
-```
-
-If the repository already has an `origin` remote:
-
-```bash
-git status
-git add .
-git commit -m "Prepare SkillMint AI for Vercel deployment"
-git push origin main
-```
+Push the feature branch to GitHub for a Preview deployment or run `vercel deploy` from the linked project. Configure `GROQ_API_KEY` in the Preview environment. The model overrides and public GitHub token are optional. Verify the preview before merging.
 
 ## Deploy on Vercel
 
@@ -68,11 +53,18 @@ git push origin main
 8. Wait for the deployment build to complete.
 9. Open the production URL.
 
+Preview and Production have separate environment settings. Ensure `GROQ_API_KEY`
+is set for Production before releasing. Leave both model overrides unset to use
+the tested defaults above, or explicitly set them to compatible models. Verify
+generation on the production URL after release, not just on the preview.
+
 ## Post-Deployment Smoke Test
 
 Test these production pages:
 
 - `/`
+- `/workspace`
+- `/workspace?demo=1`
 - `/tools`
 - `/tools/resume-bullet-generator`
 - `/tools/cover-letter-generator`
@@ -102,3 +94,4 @@ For coming-soon pages, verify:
 - No authentication is configured yet.
 - No payments are configured yet.
 - `GROQ_API_KEY` is required for live generation.
+- The recruiter demo and deterministic checks work without a Groq key.

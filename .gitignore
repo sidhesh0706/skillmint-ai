@@ -10,17 +10,17 @@ out
 # production
 build
 
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-build-output.log
-build-error.log
-dev-server*.log
+# Local diagnostics and review artifacts
+*.log
+playwright-report/
+test-results/
+qa-screens/
+profile-readme-review/
 
 # local env files
-.env*.local
+.env
+.env.*
+!.env.example
 
 # TypeScript
 *.tsbuildinfo
@@ -30,4 +30,3 @@ dev-server*.log
 Thumbs.db
 
 .vercel
-.env*.local

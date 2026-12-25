@@ -171,7 +171,7 @@ export const tools: ToolConfig[] = [
     slug: "resume-roast",
     category: "Resume Review",
     shortDescription:
-      "Get a recruiter-style critique, scores, weak phrases, and stronger bullet rewrites.",
+      "Get a recruiter-style critique, weak phrases, and stronger bullet rewrites.",
     longDescription:
       "Paste resume bullets or a resume section and get a practical review focused on clarity, impact, ATS keywords, metrics, action verbs, and truthful improvement opportunities.",
     status: "live",
@@ -209,13 +209,13 @@ export const tools: ToolConfig[] = [
     ],
     quickFacts: [
       "Recruiter critique",
-      "Score breakdown",
+      "Missing evidence",
       "Rewrite suggestions",
     ],
     output: {
       title: "Resume roast report",
       description:
-        "Review scores, weak phrases, missing proof, and stronger bullet options.",
+        "Review weak phrases, missing proof, and stronger bullet options.",
       emptyTitle: "Your resume critique will appear here.",
       emptyDescription:
         "Paste a resume section to get a practical, truth-first review with clearer next steps.",
@@ -224,7 +224,7 @@ export const tools: ToolConfig[] = [
     seo: {
       title: "AI Resume Roast",
       description:
-        "Get a recruiter-style resume critique with scores, weak phrases, missing metrics, and improved bullet versions.",
+        "Get a recruiter-style resume critique with weak phrases, missing metrics, and improved bullet versions.",
     },
   },
   {
@@ -234,7 +234,7 @@ export const tools: ToolConfig[] = [
     shortDescription:
       "Compare your experience against a job description and find truthful keyword gaps.",
     longDescription:
-      "Paste a job description and your resume bullets to see matched keywords, missing keywords, skills to emphasize, tailored rewrites, and overclaiming warnings.",
+      "Compare your resume with a job posting to see which technical skills match and which lack evidence.",
     status: "live",
     icon: BriefcaseBusiness,
     inputFields: [
@@ -264,7 +264,7 @@ export const tools: ToolConfig[] = [
     output: {
       title: "JD match report",
       description:
-        "See matched keywords, missing gaps, tailored rewrites, and warnings.",
+        "See direct matches, related skills, and gaps by requirement.",
       emptyTitle: "Your job match report will appear here.",
       emptyDescription:
         "Paste a target posting and your current experience to find honest ways to tailor your resume.",
@@ -273,7 +273,7 @@ export const tools: ToolConfig[] = [
     seo: {
       title: "AI Job Description Match Tool",
       description:
-        "Compare resume bullets to a job description and get a match score, keyword gaps, tailored rewrites, and truthful improvement suggestions.",
+        "Compare resume bullets to a job description and get an explainable skill match score, keyword gaps, and improvement suggestions.",
     },
   },
   {

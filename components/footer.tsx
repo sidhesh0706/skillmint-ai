@@ -17,23 +17,22 @@ const featuredResources = featuredResourceSlugs
 
 export function Footer() {
   return (
-    <footer className="surface-band border-t border-slate-200 text-ink">
-      <div className="container-shell py-10 sm:py-12">
-        <div className="footer-panel grid gap-10 rounded-[1.75rem] p-6 sm:p-8 lg:grid-cols-[1.05fr_2.1fr] lg:items-start">
+    <footer className="border-t border-[#325246] bg-[#18342b] text-white">
+      <div className="container-shell py-8 sm:py-10">
+        <div className="grid gap-8 lg:grid-cols-[1.05fr_2.1fr] lg:items-start">
           <div className="max-w-md">
             <Link href="/" className="flex items-center gap-3 font-semibold">
               <BrandMark />
               <span>SkillMint AI</span>
             </Link>
             <p className="mt-4 text-sm leading-6 text-slate-300">
-              Free AI career tools for resumes, cover letters, LinkedIn
-              profiles, and professional productivity.
+              Turn project evidence into career claims you can explain and support.
             </p>
             <Link
-              href="/tools/resume-bullet-generator"
-              className="footer-primary-link mt-5 inline-flex min-h-10 items-center justify-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-ink shadow-soft transition hover:-translate-y-0.5 hover:bg-emerald-50"
+              href="/workspace"
+              className="mt-5 inline-flex min-h-10 items-center justify-center rounded-md bg-[#e1f4e5] px-4 py-2 text-sm font-semibold text-[#18342b] hover:bg-white"
             >
-              Generate resume bullets
+              Open evidence workspace
             </Link>
           </div>
 
@@ -137,8 +136,8 @@ export function Footer() {
             </div>
           </div>
         </div>
-        <div className="mt-8 border-t border-slate-200 pt-6 text-sm text-slate-500">
-          &copy; 2026 SkillMint AI. Built for faster career momentum.
+        <div className="mt-8 border-t border-[#547264] pt-5 text-sm text-[#d1e2d7]">
+          &copy; 2026 SkillMint AI
         </div>
       </div>
     </footer>

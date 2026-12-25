@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { readVault } from "@/lib/evidence/vault";
 import {
   Clipboard,
   Download,
@@ -566,14 +567,20 @@ export function ToolWorkspace({ slug }: ToolWorkspaceProps) {
       const savedOutput = localStorage.getItem(outputStorageKey);
       const savedHistory = localStorage.getItem(historyStorageKey);
 
-      if (savedForm) {
+      const source = new URLSearchParams(location.search).get("evidence") === "1" ? readVault() : null;
+      const fromVault = source?.confirmed && source.contribution;
+      if (fromVault) {
+        setForm({ ...getInitialToolValues(tool), achievement: source.contribution, jobDescription: source.posting });
+        setGenerated(emptyOutput);
+        localStorage.removeItem(outputStorageKey);
+      } else if (savedForm) {
         setForm((current) => ({
           ...current,
           ...(JSON.parse(savedForm) as ToolFormValues),
         }));
       }
 
-      if (savedOutput) {
+      if (savedOutput && !fromVault) {
         const parsedOutput = normalizeOutput(
           JSON.parse(savedOutput) as Partial<ResumeOutput>,
         );
@@ -599,14 +606,15 @@ export function ToolWorkspace({ slug }: ToolWorkspaceProps) {
     } finally {
       setIsHydrated(true);
     }
-  }, [formStorageKey, historyStorageKey, outputStorageKey]);
+  }, [formStorageKey, historyStorageKey, outputStorageKey, tool]);
 
   useEffect(() => {
     if (!isHydrated) {
       return;
     }
 
-    localStorage.setItem(formStorageKey, JSON.stringify(form));
+    try { localStorage.setItem(formStorageKey, JSON.stringify(form)); }
+    catch { setToast("Storage unavailable. Changes will stay in this tab."); }
   }, [form, formStorageKey, isHydrated]);
 
   useEffect(() => {
@@ -615,7 +623,8 @@ export function ToolWorkspace({ slug }: ToolWorkspaceProps) {
     }
 
     if (hasOutput) {
-      localStorage.setItem(outputStorageKey, JSON.stringify(generated));
+      try { localStorage.setItem(outputStorageKey, JSON.stringify(generated)); }
+      catch { setToast("Storage unavailable. Copy your results before leaving."); }
     }
   }, [generated, hasOutput, isHydrated, outputStorageKey]);
 
@@ -658,12 +667,12 @@ export function ToolWorkspace({ slug }: ToolWorkspaceProps) {
       output: normalizedOutput,
     };
 
-    setHistory((current) => {
-      const nextHistory = [item, ...current].slice(0, 10);
+    const nextHistory = [item, ...history].slice(0, 10);
+    setHistory(nextHistory);
+    try {
       localStorage.setItem(historyStorageKey, JSON.stringify(nextHistory));
-      return nextHistory;
-    });
-    showToast("Saved to recent generations.");
+      showToast("Saved to recent generations.");
+    } catch { showToast("History is only available in this tab."); }
   }
 
   function reopenHistoryItem(item: GenerationHistoryItem) {
@@ -676,8 +685,9 @@ export function ToolWorkspace({ slug }: ToolWorkspaceProps) {
   }
 
   function clearHistory() {
+    try { localStorage.removeItem(historyStorageKey); }
+    catch { showToast("Could not clear history. Check browser storage settings."); return; }
     setHistory([]);
-    localStorage.removeItem(historyStorageKey);
     showToast("Recent generations cleared.");
   }
 
@@ -946,7 +956,8 @@ export function ToolWorkspace({ slug }: ToolWorkspaceProps) {
       return;
     }
 
-    await navigator.clipboard.writeText(text);
+    try { await navigator.clipboard.writeText(text); }
+    catch { showToast("Clipboard unavailable. Select the text or download it instead."); return; }
     trackEvent("copy_click", { tool: tool.slug });
     trackEvent("bullet_copied", { tool: tool.slug });
     setCopied(true);
@@ -955,9 +966,8 @@ export function ToolWorkspace({ slug }: ToolWorkspaceProps) {
   }
 
   async function copyGeneratorLink(message = "Generator link copied.") {
-    await navigator.clipboard.writeText(
-      `${window.location.origin}/tools/${tool.slug}`,
-    );
+    try { await navigator.clipboard.writeText(`${window.location.origin}/tools/${tool.slug}`); }
+    catch { showToast("Clipboard unavailable. Copy the address from your browser."); return; }
     trackEvent("share_click", { tool: tool.slug, action: "copy_link" });
     showToast(message);
   }
@@ -1039,7 +1049,7 @@ export function ToolWorkspace({ slug }: ToolWorkspaceProps) {
   const cockpitStats = [
     {
       label: "Output",
-      value: hasOutput ? `${generated.bullets.length} bullets` : "Ready",
+      value: hasOutput ? `${generated.bullets.length} bullets` : "Waiting",
     },
     { label: "Mode", value: form.outputMode || "Recruiter-friendly" },
     { label: "Target", value: form.targetRole || "Role pending" },
@@ -1049,7 +1059,7 @@ export function ToolWorkspace({ slug }: ToolWorkspaceProps) {
     <div className="relative z-10">
       <WorkspaceShell
         title="Your resume workspace"
-        description="Compose on the left. Review scored bullets, keyword intelligence, rewrites, and exports on the right."
+        description="Describe your work, then review each bullet’s wording, score, and suggested improvements."
         stats={cockpitStats}
         composer={
           <ComposerPanel
@@ -1218,16 +1228,11 @@ export function ToolWorkspace({ slug }: ToolWorkspaceProps) {
                         aria-label={item.label}
                         title={item.description}
                       >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-mint-700 transition group-hover:bg-white">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-mint-700 transition group-hover:bg-white">
                           <Icon className="h-4 w-4" aria-hidden="true" />
                         </span>
-                        <span className="min-w-0">
-                          <span className="block text-sm font-semibold text-ink">
-                            {item.label}
-                          </span>
-                          <span className="hidden truncate text-[11px] text-slate-500 2xl:block">
-                            {item.description}
-                          </span>
+                        <span className="text-xs font-semibold text-ink">
+                          {item.label}
                         </span>
                       </button>
                     );

@@ -225,15 +225,12 @@ main * {
   }
 
   .output-export-strip {
-    @apply relative z-10 mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5;
+    @apply relative z-10 mt-5 grid gap-2;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.75rem), 1fr));
   }
 
   .output-export-action {
     @apply flex min-h-14 items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-left shadow-[0_7px_20px_rgba(15,23,42,0.055)] transition duration-300 hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-emerald-50/50 hover:shadow-[0_12px_28px_rgba(16,185,129,0.1)] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0;
-  }
-
-  .output-export-action > span:last-child > span:first-child {
-    @apply whitespace-nowrap text-xs 2xl:text-sm;
   }
 
   .workspace-action {
@@ -3289,5 +3286,41 @@ main * {
   .section-reveal {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+.career-tool-header {
+  background: #18342b;
+  color: #f5f8f1;
+  padding: 1.65rem 0;
+}
+
+.career-tool-header h1 {
+  font-family: Georgia, serif;
+  font-size: 2.6rem;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.career-tool-header nav, .career-tool-header p { color: #d6e7db; }
+.career-tool-header p { max-width: 40rem; margin-top: .45rem; font-size: .88rem; line-height: 1.6; }
+.career-tool-header a:hover { text-decoration: underline; text-underline-offset: .2rem; }
+.career-tool-evidence { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.5rem; font-size: .84rem; font-weight: 650; }
+
+.career-tool-surface.workspace-shell { background: #f5f5ef; }
+.career-tool-surface :is(.workspace-toolbar, .composer-panel, .output-studio) {
+  border-color: #d8dfd6;
+  border-radius: 8px;
+  background: #fffefa;
+  box-shadow: none;
+}
+
+.career-tool-surface .output-studio-header { background: #eef3ea; }
+
+@media (max-width: 580px) {
+  .career-tool-header h1 { font-size: 2.15rem; }
+  .career-tool-surface .workspace-stat dd {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }

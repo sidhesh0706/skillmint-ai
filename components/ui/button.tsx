@@ -10,13 +10,13 @@ export type ButtonVariant = "primary" | "secondary" | "ghost";
 export type ButtonSize = "sm" | "md";
 
 const baseStyles =
-  "group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl font-semibold transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 active:translate-y-px";
+  "group relative inline-flex items-center justify-center gap-2 rounded-md font-semibold motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50";
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    "border border-slate-950 bg-slate-950 text-white shadow-[0_12px_28px_rgba(15,23,42,0.16)] hover:-translate-y-0.5 hover:bg-slate-800 hover:shadow-[0_17px_36px_rgba(15,23,42,0.2)]",
+    "border border-[#18342b] bg-[#18342b] text-white hover:bg-[#285044]",
   secondary:
-    "border border-slate-300 bg-white text-slate-900 shadow-sm hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50/40 hover:shadow-md",
+    "border border-[#becdc3] bg-white text-[#18342b] hover:border-emerald-700 hover:bg-emerald-50",
   ghost:
     "border border-transparent bg-transparent text-slate-700 hover:bg-slate-100 hover:text-slate-950",
 };
