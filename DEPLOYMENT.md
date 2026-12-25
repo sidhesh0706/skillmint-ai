@@ -53,6 +53,11 @@ Push the feature branch to GitHub for a Preview deployment or run `vercel deploy
 8. Wait for the deployment build to complete.
 9. Open the production URL.
 
+Preview and Production have separate environment settings. Ensure `GROQ_API_KEY`
+is set for Production before releasing. Leave both model overrides unset to use
+the tested defaults above, or explicitly set them to compatible models. Verify
+generation on the production URL after release, not just on the preview.
+
 ## Post-Deployment Smoke Test
 
 Test these production pages:

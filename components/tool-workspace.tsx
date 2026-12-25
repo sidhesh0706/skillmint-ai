@@ -1226,16 +1226,11 @@ export function ToolWorkspace({ slug }: ToolWorkspaceProps) {
                         aria-label={item.label}
                         title={item.description}
                       >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-mint-700 transition group-hover:bg-white">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-mint-700 transition group-hover:bg-white">
                           <Icon className="h-4 w-4" aria-hidden="true" />
                         </span>
-                        <span className="min-w-0">
-                          <span className="block text-sm font-semibold text-ink">
-                            {item.label}
-                          </span>
-                          <span className="hidden truncate text-[11px] text-slate-500 2xl:block">
-                            {item.description}
-                          </span>
+                        <span className="text-xs font-semibold text-ink">
+                          {item.label}
                         </span>
                       </button>
                     );

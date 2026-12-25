@@ -91,3 +91,27 @@ test("six tool workspaces load at desktop, tablet and mobile widths", async ({ p
   }
   expect(errors).toEqual([]);
 });
+
+test("resume generator export labels fit and TXT can be downloaded", async ({ page }) => {
+  const bullet = "Documented a TypeScript input validator to explain date validation rules.";
+  await page.route("**/api/tools/resume-bullet-generator", (route) => route.fulfill({ json: { bullets: [bullet] } }));
+  await page.goto("/tools/resume-bullet-generator");
+  await page.getByRole("button", { name: /Software project/ }).click();
+  await page.getByRole("button", { name: "Generate bullets", exact: true }).click();
+  await expect(page.getByRole("article").getByText(bullet, { exact: true })).toBeVisible();
+
+  const strip = page.locator(".output-export-strip");
+  for (const width of [1440, 1024, 820, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const label of ["Copy", "TXT", "Markdown", "LinkedIn", "Docs"]) {
+      const button = strip.getByRole("button", { name: label, exact: true });
+      await expect(button).toBeEnabled();
+      expect(await button.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
+        await button.evaluate((element) => element.clientWidth),
+      );
+    }
+  }
+  const download = page.waitForEvent("download");
+  await strip.getByRole("button", { name: "TXT", exact: true }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.txt$/);
+});
