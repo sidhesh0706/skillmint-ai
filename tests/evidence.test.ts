@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { addedTechnologies, checkBullet, findSkills, matchJob, unprovidedMetrics, verifyClaim, type Evidence } from "../lib/evidence/engine";
 import { importRepository, parseRepository } from "../lib/evidence/github";
 import { sampleVault } from "../lib/evidence/sample";
-import { clearVault, emptyVault, readVault, saveVault } from "../lib/evidence/vault";
+import { clearVault, draftInput, emptyVault, readVault, saveVault } from "../lib/evidence/vault";
 import { conforms, rewriteSchema } from "../lib/ai/schema";
 import { generateJson } from "../lib/ai/provider";
 import { readJson } from "../lib/http";
@@ -86,6 +86,21 @@ test("vault round-trips and clears browser data", () => {
   values.set("skillmint-evidence-v1", '{"version":2}');
   assert.deepEqual(readVault(storage), emptyVault);
 });
+
+test("selected excerpts cannot forward email addresses or empty text to the model", () => {
+  for (const text of ["Contact dev@example.org", "  "]) {
+    assert.equal(draftInput.safeParse({ contribution: "Wrote tests", sources: [{ id: "readme", text }] }).success, false);
+  }
+});
+
+test("a private repository stops before file or tree requests", async () => {
+  let calls = 0;
+  await assert.rejects(importRepository("https://github.com/example/private", async () => {
+    calls++;
+    return Response.json({ private: true });
+  }), { status: 400 });
+  assert.equal(calls, 1);
+});
 test("bounded import pins citations, ignores embedded instructions and excludes sensitive paths", async () => {
   const sha = "a".repeat(40);
   const root = "/repos/octocat/Hello-World";
@@ -134,4 +149,47 @@ test("Groq quota errors do not retry or fabricate a draft", async () => {
 test("rejects malformed and oversized request bodies", async () => {
   await assert.rejects(readJson(new Request("http://local", { method: "POST", body: "[" })), { status: 400 });
   await assert.rejects(readJson(new Request("http://local", { method: "POST", body: "12345" }), 4), { status: 413 });
+});
+
+function excerpt(text: string, kind: Evidence["kind"] = "repository"): Evidence {
+  return { id: kind, title: kind, text, kind };
+}
+
+test("negative and prospective technology mentions are not implementation evidence", () => {
+  assert.deepEqual(findSkills("No Redis or Docker. We plan to use AWS. Uses TypeScript."), ["TypeScript"]);
+  assert.deepEqual(findSkills("Uses PostgreSQL without Redis."), ["PostgreSQL"]);
+  assert.equal(verifyClaim("Uses Redis.", [excerpt("Redis is not used.")]).status, "Contradicted");
+  assert.equal(verifyClaim("Technologies: Redis.", [excerpt("Redis"), excerpt("No Redis.")]).status, "Contradicted");
+  assert.notEqual(verifyClaim("Technologies: React and Kafka", [excerpt("React")]).status, "Supported");
+  assert.notEqual(verifyClaim("Uses Redis.", [excerpt("Possibly uses Redis.")]).status, "Supported");
+});
+
+test("separates candidate assertions from project sources", () => {
+  const statement = "Implemented validation using TypeScript.";
+  const personal = excerpt(statement, "self-reported");
+  assert.equal(verifyClaim(statement, [personal], true).status, "Candidate-confirmed");
+  assert.equal(verifyClaim("Technologies: TypeScript", [personal]).status, "Unsupported");
+  assert.notEqual(verifyClaim("Reduced latency by 20%.", [excerpt("Reduced latency by 20%.")]).status, "Supported");
+});
+
+test("does not borrow the same percentage from a different metric or direction", () => {
+  for (const source of ["Reduced costs by 20%.", "Increased latency by 20%.", "Did not reduce latency by 20%."]) {
+    assert.deepEqual(unprovidedMetrics("Reduced latency by 20%.", [source]), ["20%"]);
+  }
+  assert.deepEqual(unprovidedMetrics("Reduced latency by 20%.", ["Cut response time by 20 percent."]), []);
+  assert.equal(verifyClaim("Latency decreased by 20%.", [excerpt("Latency decreased by 20%."), excerpt("Latency increased by 20%.")]).status, "Contradicted");
+  assert.notEqual(verifyClaim("Latency decreased by 20%.", [excerpt("Latency decreased by 20%.")]).status, "Unsupported");
+});
+
+test("does not silently skip later claims", () => {
+  assert.equal(checkBullet("Uses SQL;".repeat(12) + "Saved 90 hours.", [excerpt("Uses SQL")]).at(-1)?.status, "Unsupported");
+});
+
+test("repository coverage is independent of stronger self-reported matches", () => {
+  const fit = matchJob("Required: React; preferred: Docker. Redis is not required.", [
+    excerpt("Next.js"), excerpt("React", "self-reported"),
+  ]);
+  assert.equal(fit.rows.length, 2);
+  assert.equal(fit.score, 67);
+  assert.equal(fit.coverage, 33);
 });

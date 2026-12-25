@@ -35,24 +35,24 @@ The importer accepts only public repository URLs on `github.com` and fetches fro
 
 ### Claim Review
 
-The browser splits common sentence and clause boundaries, checks figures and their normalized units, identifies recognized technologies, ranks relevant excerpts by lexical overlap, and flags explicit contradictions. Exact project wording or supported technology claims can be cited as supported. Ambiguous statements receive a partial or unsupported status. Ownership always requires candidate confirmation. The safer version uses the confirmed contribution. That confirmation is self-reported.
+The browser checks clauses against selected excerpts. It compares numbers and units, looks for common metric subjects and directions, and flags explicit contradictions. It uses lexical rules, not semantic inference. “Supported” means the selected project sources contain the wording or name the listed technologies. “Candidate-confirmed” means self-reported, not independently verified. A safer version restores the candidate’s own statement. Review it before use.
 
 The existing tool API rejects drafts that introduce unprovided numeric tokens or recognized technologies. Resume writing scores use an explicit heuristic for action verbs, length, specificity, outcome wording, metric usage and posting keyword overlap. Job posting text is excluded from the evidence for draft facts. Groq output is requested with a strict JSON schema and independently checked at runtime before use.
 
 ### Job Match
 
-Required technical skills carry weight 2 and preferred skills weight 1. Exact aliases earn credit 1, recognized related skills earn 0.5, and missing skills earn 0. Technical role fit is the weighted sum of credit divided by the total extracted weight. Repository coverage uses that same denominator and counts only rows with linked repository evidence. The workspace also shows the candidate-only score when contribution text is confirmed.
+Required technical skills carry weight 2 and preferred skills weight 1. Exact aliases earn credit 1, recognized related skills earn 0.5, and missing skills earn 0. Technical role fit is the weighted sum of credit divided by the total extracted weight. Repository coverage uses the same denominator but computes credit independently from repository sources. The candidate-only score uses confirmed notes. These scores do not predict ATS or hiring decisions.
 
 ## Evaluation
 
 | Check | Recorded result |
 | --- | --- |
 | Deterministic unsupported-content fixtures | 30 of 30 flagged, including 15 figures and 15 technologies |
-| Fixture drafts with flagged content after contribution-only rewrite | 0 of 30 |
-| Unit and mocked integration tests | 45 passing, including all six existing tool handlers |
-| Browser end-to-end tests | Demo, vault persistence, and the six tool layouts at desktop, tablet, and mobile widths |
+| Flagged cases after restoring the same unmodified contribution | 0 of 30 |
+| Unit and mocked integration tests | 52 passing, including all six existing tool handlers |
+| Browser tests | 9 local checks plus an opt-in public repository walkthrough |
 
-These fixtures seed unsupported claims intentionally. Their results measure rule coverage, not the frequency of hallucinations in general use. The optional live evaluation compares LLM-only and evidence-constrained generation against the same synthetic inputs. It reports valid JSON, successful drafts, flagged claims and latency. Default budget is three cases per arm. Supply `GROQ_API_KEY` and set `SKILLMINT_EVAL_LIMIT` to change the budget. A live benchmark has not been published.
+These fixtures append one unsupported statement to a single synthetic contribution. The control simply removes that addition. This measures rule coverage on known examples, not model accuracy, rewrite quality or hallucination frequency. The optional `npm run evaluate -- --live` compares two prompts on paired inputs and counts flags across all nonempty, schema-valid drafts before filtering. It uses three cases per arm by default. Supply `GROQ_API_KEY` and set `SKILLMINT_EVAL_LIMIT` to change the budget. No live benchmark is published.
 
 ## Run Locally
 
@@ -76,7 +76,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Start a separate production server with `npm run start` before running `npm run check:routes`. To capture the documentation screenshots, set `SKILLMINT_CAPTURE_DOCS=1` for the browser test command.
+Start a separate production server with `npm run start` before running `npm run check:routes`. Set `SKILLMINT_CAPTURE_DOCS=1` for browser screenshots. Set `SKILLMINT_LIVE_IMPORT=1` to exercise GitHub import, pinned citations, role matching, claim review, persistence and interview preparation on this public repository. This opt-in check depends on GitHub availability and the current default branch.
 
 Deploy through the existing [Vercel configuration](DEPLOYMENT.md). The app uses Next.js App Router, React, TypeScript, Tailwind CSS, Groq, GitHub REST, Zod, and Playwright.
 
@@ -85,6 +85,6 @@ Deploy through the existing [Vercel configuration](DEPLOYMENT.md). The app uses 
 - The vault holds one active project, saved role and draft per browser. It has no login or cross-device sync.
 - Matching uses a curated technical vocabulary. Context, years of experience, employment, and nontechnical requirements need human review.
 - The claim checker uses heuristics. It cannot prove real-world outcomes, detect every paraphrased claim or infer personal ownership from Git history.
-- Repository ingestion is sampled. Reported benchmark results and test artifacts describe repository content, without independently reproducing those results.
+- Repository ingestion is sampled. File and tree links are commit-pinned, but GitHub description and language metadata are live. Tests and benchmarks found in the repository are not independently run.
 - The rate limiter is per warm server instance. Add a distributed quota or hosting-layer rate limit before expanding traffic.
 - Future work includes multi-project evidence, document ingestion, broader labeled claim coverage, and optional PostgreSQL storage and evaluated semantic retrieval.

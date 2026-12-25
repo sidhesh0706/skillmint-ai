@@ -9,7 +9,7 @@ export const maxDuration = 30;
 export async function POST(request: Request) {
   try {
     const parsed = draftInput.safeParse(await readJson(request, 19_000));
-    if (!parsed.success) throw new HttpError(400, "Select up to eight excerpts and confirm a contribution. Remove email addresses and credentials before drafting.");
+    if (!parsed.success) throw new HttpError(400, "Check your contribution and up to eight excerpts. Remove contact details or credentials and deselect any sources that contain them.");
     limitRequests(request, "evidence-draft", 5);
     const { sources, contribution } = parsed.data;
     const draft = await generateJson({
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     }) as { bullet: string; sourceIds: string[] };
     const known = new Set(sources.map(({ id }) => id));
     const ownSkills = new Set(findSkills(contribution));
-    if (!draft.bullet.trim() || draft.bullet.length > 1200 || !draft.sourceIds.length ||
+    if (!draft.bullet.trim() || draft.bullet.length > 1200 || !draft.sourceIds.length || draft.sourceIds.length > 8 ||
       draft.sourceIds.some((id) => !known.has(id)) || unprovidedMetrics(draft.bullet, [contribution]).length ||
       findSkills(draft.bullet).some((skill) => !ownSkills.has(skill))) {
       throw new HttpError(502, "The draft added unsupported details or citations. Revise the contribution and try again.");

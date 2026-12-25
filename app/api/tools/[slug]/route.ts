@@ -656,9 +656,8 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
       const result = await groundedGeneration({
         prompt: buildGenericToolPrompt(slug, input), schema: genericSchema,
         lightweight: slug === "linkedin-headline-generator",
-      }, parseGenericToolResult, ({ sections }) => sections
-        .filter(({ title }) => /draft|rewrites?|versions?|headline options|best option|summary|description|section starter|resume bullets/i.test(title))
-        .flatMap(({ items, text }) => [...items ?? [], text ?? ""]), candidateSources);
+      }, parseGenericToolResult, ({ sections }) =>
+        sections.flatMap(({ items, text }) => [...items ?? [], text ?? ""]), candidateSources);
       if (!result.sections.length) throw new HttpError(502, "The AI response was incomplete. Please try again.");
       return NextResponse.json({ ...result, score: undefined, scores: [] });
     }

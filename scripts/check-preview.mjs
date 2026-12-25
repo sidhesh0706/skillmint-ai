@@ -24,18 +24,26 @@ const fixtures = {
 };
 
 let passed = 0;
+let checked = 0;
 const cases = Object.entries(fixtures).map(([slug, data]) => [`/api/tools/${slug}`, data]);
 cases.push(["/api/tools/resume-bullet-generator", {
   targetRole: "Software Engineer", action: "rewrite-existing",
   existingBullet: "Wrote a TypeScript validator and documented the test plan.", tools: "TypeScript",
 }]);
-cases.push(["/api/evidence/import", { url: "https://github.com/octocat/Hello-World" }]);
-cases.push(["/api/evidence/draft", {
-  contribution: "Implemented parcel status validation in TypeScript and persisted events in PostgreSQL.",
-  sources: [{ id: "sample", text: "TypeScript validates status transitions and PostgreSQL stores each event." }],
-}]);
+cases.push(["/api/evidence/import", { url: "https://github.com/sidhesh0706/skillmint-ai" }]);
+const draft = {
+  contribution: "Reviewed the TypeScript dependencies declared in the project package manifest.",
+  sources: [],
+};
+cases.push(["/api/evidence/draft", draft]);
 for (const [path, data] of cases) {
-  if (process.argv[3] && !path.includes(process.argv[3])) continue;
+  const filter = process.argv[3];
+  if (filter && !path.includes(filter) && !(filter.includes("draft") && path.endsWith("/import"))) continue;
+  checked++;
+  if (path.endsWith("/draft") && !draft.sources.length) {
+    console.log("FAIL evidence drafting requires a successful package.json import");
+    continue;
+  }
   const args = ["curl", path, "--deployment", deployment, "--", "-sS", "--max-time", "35",
     "-w", "\\n%{http_code}", "-H", '"Content-Type: application/json"', "-X", "POST", "--data-binary", "@-"];
   const call = spawnSync("vercel", args, { shell: process.platform === "win32", encoding: "utf8",
@@ -44,9 +52,27 @@ for (const [path, data] of cases) {
   const status = Number(lines.pop());
   let body;
   try { body = JSON.parse(lines.pop() ?? ""); } catch { body = {}; }
-  const success = status === 200 && (body.bullets?.length === 5 || body.sections?.length > 0 || body.bullet || body.evidence?.length > 0);
+  let success = false;
+  if (status === 200) {
+    if (path.endsWith("/import")) {
+      const manifest = body.evidence?.find((source) => source.id === "file-package.json");
+      success = /^[a-f0-9]{40}$/.test(body.commit) &&
+        manifest?.url === data.url + "/blob/" + body.commit + "/package.json" && /typescript/i.test(manifest.text);
+      if (success) {
+        draft.sources.push({ id: manifest.id, text: manifest.text });
+        console.log("Imported", manifest.url);
+      }
+    } else if (path.endsWith("/draft")) {
+      success = body.bullet?.trim() && body.sourceIds?.includes("file-package.json");
+    } else if (path.endsWith("/resume-bullet-generator")) {
+      success = data.action ? body.bullet?.trim() : body.bullets?.length === 5;
+    } else {
+      success = body.sections?.some((section) => section.text?.trim() || section.items?.length);
+      if (path.endsWith("/job-description-match")) success &&= body.score === 100;
+    }
+  }
   if (success) passed++;
   console.log(`${success ? "PASS" : "FAIL"} ${path} ${status || "transport error"}${body.error ? `: ${body.error}` : ""}`);
 }
-console.log(`${passed}/${cases.length} preview smoke checks passed.`);
-if (!process.argv[3] && passed !== cases.length || process.argv[3] && !passed) process.exitCode = 1;
+console.log(`${passed}/${checked} preview smoke checks passed.`);
+if (!checked || passed !== checked) process.exitCode = 1;

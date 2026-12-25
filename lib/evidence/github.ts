@@ -52,7 +52,7 @@ function extractFile(path: string, text: string) {
         deps.length && `Declared dependencies: ${deps.map((name) =>
           name === "next" ? "Next.js" : name === "express" ? "Express.js" : name).join(", ")}.`,
         Object.hasOwn(data.scripts ?? {}, "test") && "Defines a test script.",
-      ].filter(Boolean).join(" ");
+      ].filter(Boolean).join(" ").slice(0, 1600);
     } catch {
       return "";
     }
@@ -137,9 +137,9 @@ export async function importRepository(value: unknown, send: typeof fetch = fetc
   const chosen = allowed.sort((a, b) => priority(a.path) - priority(b.path) || a.path.localeCompare(b.path)).slice(0, 7);
   const evidence: Evidence[] = [];
   const description = extractFile("", repo.description ?? "").slice(0, 300);
-  if (description) evidence.push({ id: "overview", title: "GitHub project description", text: description, url, kind: "repository" });
+  if (description) evidence.push({ id: "overview", title: "GitHub description (live metadata)", text: description, url, kind: "repository" });
   if (Object.keys(languages).length) evidence.push({
-    id: "languages", title: "GitHub language breakdown", text: `Languages: ${Object.keys(languages).join(", ")}.`, url, kind: "repository",
+    id: "languages", title: "GitHub languages (live metadata)", text: `Languages: ${Object.keys(languages).join(", ")}.`, url, kind: "repository",
   });
   const directories = entries.filter(({ path, type }) => type === "tree" && !path.includes("/")).map(({ path }) => path).slice(0, 16);
   if (directories.length) evidence.push({ id: "tree", title: "Repository layout", text: `Top-level directories: ${directories.join(", ")}.`, url: revisionLink, kind: "repository" });
@@ -160,9 +160,11 @@ export async function importRepository(value: unknown, send: typeof fetch = fetc
     if (outcome.status === "fulfilled" && outcome.value) evidence.push(outcome.value);
   }
   const limitations = ["Repository evidence does not establish personal ownership. Tests and benchmarks were not run."];
-  if (tree.truncated || allowed.length > chosen.length || outcomes.some((item) => item.status === "rejected")) {
+  if (tree.truncated || files.some((file) => allowedFile(file.path) && !chosen.includes(file)) ||
+    outcomes.some((item) => item.status === "rejected" || !item.value)) {
     limitations.push("This report covers a bounded selection. Some repository content was omitted or unavailable.");
   }
   return { name: `${owner}/${name}`, url, commit: revision.sha, description, languages: Object.keys(languages),
-    skills: findSkills(evidence.map(({ text }) => text).join("\n")), directories, checks: signals.map(({ path }) => path), evidence, limitations };
+    skills: findSkills(evidence.map(({ text }) => text).join("\n")), directories, checks: signals.map(({ path }) => path),
+    evidence: evidence.sort((a, b) => Number(b.id.startsWith("file-")) - Number(a.id.startsWith("file-"))), limitations };
 }

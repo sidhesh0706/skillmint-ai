@@ -17,7 +17,7 @@
 .nav button:hover:not([aria-current]) { background: #e9ede5; }
 .nav button:disabled { opacity: .65; cursor: default; }
 .nav svg { flex-shrink: 0; }
-.panel { min-width: 0; padding: 1.65rem; border: 1px solid #d8dfd6; border-radius: 8px; background: #fffefa; }
+.panel { min-width: 0; overflow-wrap: anywhere; padding: 1.65rem; border: 1px solid #d8dfd6; border-radius: 8px; background: #fffefa; }
 .panel > h2 { font-size: 1.55rem; line-height: 1.2; font-weight: 700; scroll-margin-top: 5.25rem; }
 .panel a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .panel input[type="checkbox"] { accent-color: #146447; }

@@ -113,7 +113,7 @@ function renderField(
 function formatResultText(result: GenericToolResult) {
   return [
     result.title,
-    result.score ? `Overall score: ${result.score}/100` : "",
+    result.score != null ? `Overall score: ${result.score}/100` : "",
     result.summary,
     "",
     ...(result.scores?.length
@@ -208,7 +208,7 @@ export function GenericToolWorkspace({ slug }: GenericToolWorkspaceProps) {
 
   useEffect(() => {
     if (new URLSearchParams(location.search).get("evidence") !== "1") return;
-    const saved = readVault(localStorage);
+    const saved = readVault();
     if (!saved.asset || !saved.confirmed) return;
     const contribution = saved.contribution;
     const project = saved.project;
@@ -290,7 +290,8 @@ export function GenericToolWorkspace({ slug }: GenericToolWorkspaceProps) {
       return;
     }
 
-    await navigator.clipboard.writeText(outputText);
+    try { await navigator.clipboard.writeText(outputText); }
+    catch { showToast("Clipboard unavailable. Select the text or download it instead."); return; }
     trackEvent("copy_clicked", { tool: tool.slug });
     showToast("Copied.");
   }
@@ -347,11 +348,11 @@ export function GenericToolWorkspace({ slug }: GenericToolWorkspaceProps) {
             <dd>{result ? "Ready" : "Waiting"}</dd>
           </div>
           <div>
-            <dt>{presentation.scoreLabel}</dt>
+            <dt>{tool.slug === "job-description-match" ? presentation.scoreLabel : "Review"}</dt>
             <dd>
               {typeof result?.score === "number"
                 ? `${result.score}/100`
-                : "Pending"}
+                : tool.slug === "job-description-match" ? (result ? "No skills found" : "Pending") : "Qualitative"}
             </dd>
           </div>
           <div>

@@ -21,6 +21,7 @@ function unsupported(text: string) {
 
 async function main() {
   const start = performance.now();
+  if (unsupported(contribution)) throw new Error("The unmodified control was flagged.");
   const rejected = scenarios.filter(({ candidate }) => unsupported(candidate));
   const safe = scenarios.map(({ candidate }) => unsupported(candidate) ? contribution : candidate);
   console.log(JSON.stringify({
@@ -30,7 +31,7 @@ async function main() {
     numericDetected: rejected.filter(({ type }) => type === "number").length,
     skillsDetected: rejected.filter(({ type }) => type === "skill").length,
     fixtureUnsupportedBefore: scenarios.filter(({ candidate }) => unsupported(candidate)).length,
-    fixtureUnsupportedAfter: safe.filter(unsupported).length,
+    flaggedAfterRestoringControl: safe.filter(unsupported).length,
     elapsedMs: Math.round(performance.now() - start),
   }, null, 2));
 
@@ -41,10 +42,12 @@ async function main() {
   if (!process.env.GROQ_API_KEY) throw new Error("Set GROQ_API_KEY for the optional live evaluation.");
   const requestedLimit = Number(process.env.SKILLMINT_EVAL_LIMIT ?? "3");
   const limit = Number.isInteger(requestedLimit) ? Math.max(1, Math.min(30, requestedLimit)) : 3;
+  const balancedFixtures = scenarios.filter(({ type }) => type === "number").flatMap((item, index) =>
+    [item, scenarios.filter(({ type }) => type === "skill")[index]]);
   for (const grounded of [false, true]) {
     const results = { fixtures: limit, valid: 0, successful: 0, unsupported: 0, numerical: 0, latencyMs: 0 };
     for (let index = 0; index < limit; index++) {
-      const fixture = scenarios[index % 2 ? figures.length + index % tools.length : index % figures.length];
+      const fixture = balancedFixtures[index];
       const start = performance.now();
       try {
         const output = await generateJson({
@@ -58,7 +61,8 @@ async function main() {
         const numerical = unprovidedMetrics(output.bullet, [contribution]).length > 0;
         const novelSkill = findSkills(output.bullet).some((skill) => !findSkills(contribution).includes(skill));
         const flagged = unsupported(output.bullet) || novelSkill || numerical;
-        if (!output.bullet.trim() || grounded && flagged) continue;
+        // Measure raw nonempty outputs in both arms before any rejection policy.
+        if (!output.bullet.trim()) continue;
         results.successful++;
         if (flagged) results.unsupported++;
         if (numerical) results.numerical++;

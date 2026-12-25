@@ -61,8 +61,7 @@ function ResumeRoastPreview() {
       <div className={styles.improvedStage}>
         <span>Improved bullet</span>
         <p>
-          Produced weekly customer reports that surfaced adoption trends and
-          helped account teams prioritize follow-ups.
+          Prepared weekly customer reports.
         </p>
       </div>
     </div>
@@ -76,21 +75,21 @@ function JdMatchPreview() {
         <span className={styles.previewColumnLabel}>Job keywords</span>
         <div className={styles.keywordList}>
           <span>SQL</span>
-          <span>forecasting</span>
-          <span>stakeholders</span>
-          <span>dashboards</span>
+          <span>Python</span>
+          <span>Docker</span>
+          <span>AWS</span>
         </div>
       </div>
       <div className={styles.matchDivider}>
         <Target className="h-5 w-5" aria-hidden="true" />
-        <strong>78%</strong>
+        <strong>50%</strong>
         <span>match</span>
       </div>
       <div className={styles.keywordColumn}>
         <span className={styles.previewColumnLabel}>Resume gaps</span>
         <div className={`${styles.keywordList} ${styles.keywordListWarning}`}>
-          <span>forecasting</span>
-          <span>stakeholder updates</span>
+          <span>Docker</span>
+          <span>AWS</span>
         </div>
         <p>Only add these when your experience supports them.</p>
       </div>
@@ -103,7 +102,7 @@ function ProjectPreview() {
     <div className={styles.projectPreview}>
       <div className={styles.projectSource}>
         <span>Project note</span>
-        <p>Built a campus events app with React and worked on the dashboard.</p>
+        <p>Built a React dashboard for organizers to track attendance at 12 campus events.</p>
       </div>
       <ArrowRight className={styles.flowArrow} aria-hidden="true" />
       <div className={styles.projectOutputs}>
@@ -191,7 +190,7 @@ export function PurposePreview({ slug, presentation }: PurposePreviewProps) {
     <div className={styles.emptyPreview}>
       <div className={styles.emptyPreviewHeading}>
         <div>
-          <span className={styles.studioLabel}>Purpose-built preview</span>
+          <span className={styles.studioLabel}>Illustrative example</span>
           <h3>{presentation.studioTitle}</h3>
         </div>
         <span className={styles.previewReady}>

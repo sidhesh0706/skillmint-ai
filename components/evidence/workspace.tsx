@@ -53,6 +53,7 @@ export function EvidenceWorkspace() {
   const [vault, setVault] = useState<Vault>(emptyVault);
   const [sample, setSample] = useState<Vault | null>(null);
   const [ready, setReady] = useState(false);
+  const [storageFailed, setStorageFailed] = useState(false);
   const [section, setSection] = useState<Section>("project");
   const panel = useRef<HTMLElement>(null);
   const focusReport = useRef(false);
@@ -70,7 +71,7 @@ export function EvidenceWorkspace() {
   const state = sample ?? vault;
   const project = state.project;
   const selected = (project?.evidence ?? []).filter(({ id }) => state.selectedIds.includes(id));
-  const personal: Evidence = { id: "candidate", title: "Your confirmed contribution", text: state.contribution, kind: "self-reported" };
+  const personal: Evidence = { id: "candidate", title: "Your confirmed contribution (self-reported)", text: state.contribution, kind: "self-reported" };
   const evidence = state.confirmed && state.contribution.trim() ? [...selected, personal] : selected;
   const fit = showMatch ? matchJob(state.posting, evidence) : null;
   const candidateFit = fit ? matchJob(state.posting, evidence.filter(({ kind }) => kind === "self-reported")) : null;
@@ -80,15 +81,17 @@ export function EvidenceWorkspace() {
   const sampleActive = Boolean(sample);
 
   useEffect(() => {
-    setVault(readVault(localStorage));
+    setVault(readVault());
     if (new URLSearchParams(location.search).get("demo") === "1") setSample(sampleVault);
     setReady(true);
   }, []);
 
   useEffect(() => {
     if (!ready) return;
-    try { saveVault(localStorage, vault); }
-    catch { setNotice("Browser storage is unavailable. Your current work is kept in this tab."); }
+    try {
+      if (vault !== emptyVault) saveVault(localStorage, vault);
+      setStorageFailed(false);
+    } catch { setStorageFailed(true); }
   }, [ready, vault]);
 
   useEffect(() => {
@@ -206,16 +209,18 @@ export function EvidenceWorkspace() {
             </nav>
             <div className="mt-5 border-t border-slate-200 pt-4 text-sm">
               <Link href="/tools" className="font-semibold text-emerald-800 hover:underline">All application tools</Link>
-              {!sampleActive && project && <div className="mt-4 text-xs text-slate-600">
-                <p>Vault saved in this browser.</p>
+              {!sampleActive && vault !== emptyVault && <div className="mt-4 text-xs text-slate-600">
+                <p role="status">{storageFailed ? "Storage unavailable. Changes are only in this tab." : "Vault saved in this browser."}</p>
                 {!clearPending ? <button type="button" disabled={Boolean(busy)} onClick={() => setClearPending(true)} className="mt-2 underline underline-offset-4">Clear vault</button> :
                   <div className="mt-2 space-y-2">
                     <p>Remove saved sources, notes and drafts?</p>
                     <div className="flex gap-3">
                       <button type="button" onClick={() => setClearPending(false)} className="underline">Cancel</button>
                       <button type="button" disabled={Boolean(busy)} className="font-semibold text-rose-800 underline" onClick={() => {
-                        try { clearVault(localStorage); } catch { /* State can still be cleared. */ }
+                        try { clearVault(localStorage); }
+                        catch { setError("Could not remove saved data. Clear this site’s storage in browser settings."); return; }
                         setVault(emptyVault); setClearPending(false); setConsent(false);
+                        setOriginal(""); setUrl("");
                         setShowMatch(false); setShowReview(false); select("project");
                         setNotice("Vault cleared.");
                       }}>Clear saved data</button>
@@ -243,7 +248,7 @@ export function EvidenceWorkspace() {
                 <div className="mt-6 space-y-6">
                   <ProjectOverview project={project} contribution={state.contribution} confirmed={state.confirmed} />
                   <div className="space-y-3">
-                    <h3 className="font-semibold">Evidence sources <span className="font-normal text-slate-600">({selected.length} selected)</span></h3>
+                    <h3 className="font-semibold">Evidence sources <span className="font-normal text-slate-600">({selected.length} of 8 allowed)</span></h3>
                     {project.evidence.map((source) => {
                       const checked = state.selectedIds.includes(source.id);
                       return <details key={source.id} className="rounded-md border border-slate-200">
@@ -252,7 +257,7 @@ export function EvidenceWorkspace() {
                           <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">{source.text}</p>
                           <Sources sources={[source]} />
                           <label className="mt-3 flex items-center gap-2 text-sm">
-                            <input type="checkbox" checked={checked} disabled={!checked && selected.length >= 8} onChange={() => {
+                            <input type="checkbox" aria-label={"Include in analysis: " + source.title} checked={checked} disabled={Boolean(busy) || (!checked && selected.length >= 8)} onChange={() => {
                               update({ selectedIds: checked ? state.selectedIds.filter((id) => id !== source.id) : [...state.selectedIds, source.id] });
                               setConsent(false);
                             }} /> Include in analysis
@@ -262,7 +267,7 @@ export function EvidenceWorkspace() {
                     })}
                     {project.limitations.map((item) => <p key={item} className="text-xs leading-5 text-slate-600">{item}</p>)}
                   </div>
-                  <button type="button" className={buttonStyles()} onClick={() => select("match")}>Match a role <ArrowRight className="h-4 w-4" aria-hidden /></button>
+                  <button type="button" className={buttonStyles()} disabled={Boolean(busy)} onClick={() => select("match")}>Match a role <ArrowRight className="h-4 w-4" aria-hidden /></button>
                 </div>}
             </>}
             {section === "match" && <>
@@ -304,7 +309,10 @@ export function EvidenceWorkspace() {
               <div className={`mt-4 ${styles.verifyInput}`}>
                 <div className="min-w-0 space-y-3">
                 <Field label="Your contribution"><Textarea rows={2} value={state.contribution} disabled={Boolean(busy)} maxLength={1000} onChange={(event) => { update({ contribution: event.target.value, confirmed: false, asset: "", citationIds: [] }); setConsent(false); setOriginal(""); }} /></Field>
-                <label className="flex items-start gap-2 text-sm"><input className="mt-1" type="checkbox" checked={state.confirmed} disabled={!state.contribution.trim() || Boolean(busy)} onChange={(event) => { update({ confirmed: event.target.checked }); setConsent(false); }} /> I confirm this describes my contribution.</label>
+                <label className="flex items-start gap-2 text-sm"><input className="mt-1" type="checkbox" checked={state.confirmed} disabled={!state.contribution.trim() || Boolean(busy)} onChange={(event) => {
+                  update({ confirmed: event.target.checked, asset: "", citationIds: [] });
+                  setConsent(false); setOriginal("");
+                }} /> I confirm this describes my contribution.</label>
                 </div>
                 <div className="min-w-0 space-y-3">
                 <Field label="Resume bullet to check"><Textarea rows={2} value={state.bullet} disabled={Boolean(busy)} maxLength={1200} onChange={(event) => { update({ bullet: event.target.value }); setShowReview(false); setOriginal(""); }} /></Field>

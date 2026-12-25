@@ -62,7 +62,9 @@ export function EvidencePreview() {
             <div className={styles.findings}>
               <h2>Evidence review</h2>
               <p><Check size={16} aria-hidden /><span><strong>Project context found</strong> TypeScript and PostgreSQL appear in the source excerpts.</span></p>
-              <p><CircleAlert size={16} aria-hidden /><span><strong>Unsupported metric</strong> No excerpt shows a 47% latency reduction.</span></p>
+              {corrected
+                ? <p><Check size={16} aria-hidden /><span><strong>Unsupported metric removed</strong> The draft now uses only the sample contribution.</span></p>
+                : <p><CircleAlert size={16} aria-hidden /><span><strong>Unsupported metric</strong> No excerpt shows a 47% latency reduction.</span></p>}
             </div>
           </div>
         )}

@@ -37,9 +37,9 @@ export type Vault = z.infer<typeof vaultSchema>;
 export const emptyVault: Vault = { version: 1, project: null, posting: "", contribution: "", confirmed: false, bullet: "", selectedIds: [], asset: "", citationIds: [] };
 const key = "skillmint-evidence-v1";
 
-export function readVault(storage: Pick<Storage, "getItem">): Vault {
+export function readVault(storage?: Pick<Storage, "getItem">): Vault {
   try {
-    const value = storage.getItem(key);
+    const value = (storage ?? localStorage).getItem(key);
     return value ? vaultSchema.parse(JSON.parse(value)) : emptyVault;
   } catch {
     return emptyVault;
@@ -54,8 +54,9 @@ export function clearVault(storage: Pick<Storage, "removeItem">) {
   storage.removeItem(key);
 }
 
+const sensitive = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b|(?:gh[pousr]_|github_pat_|gsk_|sk-)[\w-]{12,}|BEGIN [A-Z ]*PRIVATE KEY/i;
 export const draftInput = z.object({
-  sources: z.array(source.pick({ id: true, text: true })).min(1).max(8),
-  contribution: z.string().trim().min(1).max(1000).refine((text) =>
-    !/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b|(?:ghp_|github_pat_|gsk_|sk-)[\w-]{12,}/i.test(text)),
+  sources: z.array(source.pick({ id: true, text: true }).refine(({ id, text }) =>
+    Boolean(id.trim() && text.trim()) && !sensitive.test(id) && !sensitive.test(text))).min(1).max(8),
+  contribution: z.string().trim().min(1).max(1000).refine((text) => !sensitive.test(text)),
 });

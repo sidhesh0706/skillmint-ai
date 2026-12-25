@@ -118,7 +118,7 @@ export function ClaimInspector({ claims, selected, onSelect, status }: {
       </ul>
     </div>
     <div className={styles.sourceInspector} aria-live="polite">
-      <h3>Supporting evidence</h3>
+      <h3>Evidence review</h3>
       <p className="mt-2 text-sm leading-6 text-slate-700">{active.reason}</p>
       {active.sources.map((source) => <ClaimExcerpt key={source.id} source={source} />)}
       {!active.sources.length && <p className="mt-4 border-t border-slate-200 pt-3 text-sm text-slate-600">No supporting excerpt for this claim.</p>}
