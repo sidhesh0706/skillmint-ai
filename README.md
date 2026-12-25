@@ -49,7 +49,7 @@ Required technical skills carry weight 2 and preferred skills weight 1. Exact al
 | --- | --- |
 | Deterministic unsupported-content fixtures | 30 of 30 flagged, including 15 figures and 15 technologies |
 | Fixture drafts with flagged content after contribution-only rewrite | 0 of 30 |
-| Unit and mocked integration tests | 44 passing, including all six existing tool handlers |
+| Unit and mocked integration tests | 45 passing, including all six existing tool handlers |
 | Browser end-to-end tests | 4 passing, including 1440px, 820px and 390px demo flows |
 
 These fixtures seed unsupported claims intentionally. Their results measure rule coverage, not the frequency of hallucinations in general use. The optional live evaluation compares LLM-only and evidence-constrained generation against the same synthetic inputs. It reports valid JSON, successful drafts, flagged claims and latency. Default budget is three cases per arm. Supply `GROQ_API_KEY` and set `SKILLMINT_EVAL_LIMIT` to change the budget. A live benchmark has not been published.

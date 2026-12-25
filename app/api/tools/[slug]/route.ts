@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateJson } from "@/lib/ai/provider";
 import { existingRewriteSchema, genericSchema, resumeSchema, rewriteSchema } from "@/lib/ai/schema";
-import { findSkills, matchJob, unprovidedMetrics } from "@/lib/evidence/engine";
+import { addedTechnologies, findSkills, matchJob, unprovidedMetrics } from "@/lib/evidence/engine";
 import { errorResponse, HttpError, limitRequests, readJson } from "@/lib/http";
 
 export const maxDuration = 30;
@@ -548,13 +548,13 @@ const genericSlugs = new Set([
 ]);
 
 function ensureGrounded(output: string[], source: string[]) {
-  const sourceSkills = new Set(source.flatMap(findSkills));
   const prose = output.map((text) => text.replace(/^\s*\d{1,2}[.)]\s+/gm, ""));
   if (prose.some((text) => unprovidedMetrics(text, source).length)) {
     throw new HttpError(502, "The draft introduced a figure missing from your input. Add a documented figure or try again.");
   }
-  if (prose.some((text) => findSkills(text).some((skill) => !sourceSkills.has(skill)))) {
-    throw new HttpError(502, "The draft introduced a technology missing from your input. Name the tools you actually used and try again.");
+  const added = [...new Set(prose.flatMap((text) => addedTechnologies(text, source)))];
+  if (added.length) {
+    throw new HttpError(502, `The draft mentioned ${added.join(", ")} without corresponding input evidence. Name the tools you actually used and try again.`);
   }
 }
 

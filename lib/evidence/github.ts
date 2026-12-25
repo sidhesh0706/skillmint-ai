@@ -49,7 +49,8 @@ function extractFile(path: string, text: string) {
       const data = JSON.parse(text);
       const deps = Object.keys({ ...data.dependencies, ...data.devDependencies }).slice(0, 55);
       return [
-        deps.length && `Declared dependencies: ${deps.map((name) => name === "next" ? "Next.js" : name).join(", ")}.`,
+        deps.length && `Declared dependencies: ${deps.map((name) =>
+          name === "next" ? "Next.js" : name === "express" ? "Express.js" : name).join(", ")}.`,
         Object.hasOwn(data.scripts ?? {}, "test") && "Defines a test script.",
       ].filter(Boolean).join(" ");
     } catch {

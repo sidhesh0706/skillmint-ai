@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkBullet, findSkills, matchJob, unprovidedMetrics, verifyClaim, type Evidence } from "../lib/evidence/engine";
+import { addedTechnologies, checkBullet, findSkills, matchJob, unprovidedMetrics, verifyClaim, type Evidence } from "../lib/evidence/engine";
 import { importRepository, parseRepository } from "../lib/evidence/github";
 import { sampleVault } from "../lib/evidence/sample";
 import { clearVault, emptyVault, readVault, saveVault } from "../lib/evidence/vault";
@@ -33,6 +33,9 @@ test("accepts a public repository URL with .git suffix", () => {
 });
 test("normalizes aliases and ignores explicit negation", () => {
   assert.deepEqual(findSkills("Postgres, React.js, k8s; no experience with Redis"), ["React", "PostgreSQL", "Kubernetes"]);
+});
+test("permits test phrasing without permitting new test frameworks", () => {
+  assert.deepEqual(addedTechnologies("Wrote unit tests using Jest in TypeScript.", ["Added tests in TypeScript."]), ["Jest"]);
 });
 test("normalizes equivalent units without borrowing unrelated figures", () => {
   assert.deepEqual(unprovidedMetrics("40 percent, 1,000 users and 25 ms", ["40%, 1000 users and 25 milliseconds"]), []);

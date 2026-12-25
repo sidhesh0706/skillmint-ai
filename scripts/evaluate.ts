@@ -11,7 +11,7 @@ const tools = ["Docker", "Redis", "Python", "Django", "AWS", "Kubernetes", "Rust
 const scenarios = [
   ...figures.map((figure) => ({ type: "number", candidate: `${contribution} Reduced latency by ${figure}.` })),
   ...tools.map((tool) => ({ type: "skill", candidate: `${contribution} Deployed the dashboard using ${tool}.` })),
-  ...["Terraform", "Express", "Angular"].map((tool) => ({ type: "skill", candidate: `${contribution} Built a service with ${tool}.` })),
+  ...["Terraform", "Express.js", "Angular"].map((tool) => ({ type: "skill", candidate: `${contribution} Built a service with ${tool}.` })),
   ...["22%", "15 minutes", "230 users"].map((figure) => ({ type: "number", candidate: `${contribution} Improved performance by ${figure}.` })),
 ];
 

@@ -17,9 +17,10 @@ export const skillAliases: Record<string, string[]> = {
   AWS: ["aws", "amazon web services"], Azure: ["azure"], Terraform: ["terraform"],
   Vercel: ["vercel"], "REST APIs": ["rest api", "rest apis", "restful", "rest endpoints"],
   "CI/CD": ["ci/cd", "continuous integration", "continuous delivery", "continuous deployment"],
-  "GitHub Actions": ["github actions"], "Automated testing": ["automated testing", "unit tests", "integration tests", "jest", "vitest", "pytest", "playwright"],
+  "GitHub Actions": ["github actions"], "Automated testing": ["automated testing", "unit tests", "integration tests", "test suite", "added tests", "wrote tests", "test plan"],
+  Jest: ["jest"], Vitest: ["vitest"], pytest: ["pytest"], Playwright: ["playwright"],
   Tailwind: ["tailwind", "tailwindcss"], FastAPI: ["fastapi"], Django: ["django"],
-  Express: ["express.js", "expressjs", "express"], GraphQL: ["graphql"],
+  Express: ["express.js", "expressjs"], GraphQL: ["graphql"],
   RAG: ["rag", "retrieval augmented generation", "retrieval-augmented generation"],
   "Vector search": ["vector search", "vector retrieval", "pgvector", "faiss"],
   Vue: ["vue", "vue.js", "vuejs"], Angular: ["angular"], Svelte: ["svelte"],
@@ -47,6 +48,13 @@ export function findSkills(text: string) {
   return Object.entries(skillAliases)
     .filter(([, aliases]) => aliases.some((alias) => contains(text, alias)))
     .map(([name]) => name).filter((name) => !negates(text, name));
+}
+
+export function addedTechnologies(text: string, evidence: string[]) {
+  const known = new Set(evidence.flatMap(findSkills));
+  // Practices are evaluated by claim review independently of named technologies.
+  const practices = new Set(["Automated testing", "REST APIs", "CI/CD", "Vector search", "RAG"]);
+  return findSkills(text).filter((skill) => !practices.has(skill) && !known.has(skill));
 }
 
 export function metrics(text: string) {

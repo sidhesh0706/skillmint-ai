@@ -30,7 +30,12 @@ cases.push(["/api/tools/resume-bullet-generator", {
   existingBullet: "Wrote a TypeScript validator and documented the test plan.", tools: "TypeScript",
 }]);
 cases.push(["/api/evidence/import", { url: "https://github.com/octocat/Hello-World" }]);
+cases.push(["/api/evidence/draft", {
+  contribution: "Implemented parcel status validation in TypeScript and persisted events in PostgreSQL.",
+  sources: [{ id: "sample", text: "TypeScript validates status transitions and PostgreSQL stores each event." }],
+}]);
 for (const [path, data] of cases) {
+  if (process.argv[3] && !path.includes(process.argv[3])) continue;
   const args = ["curl", path, "--deployment", deployment, "--", "-sS", "--max-time", "35",
     "-w", "\\n%{http_code}", "-H", '"Content-Type: application/json"', "-X", "POST", "--data-binary", "@-"];
   const call = spawnSync("vercel", args, { shell: process.platform === "win32", encoding: "utf8",
@@ -44,4 +49,4 @@ for (const [path, data] of cases) {
   console.log(`${success ? "PASS" : "FAIL"} ${path} ${status || "transport error"}${body.error ? `: ${body.error}` : ""}`);
 }
 console.log(`${passed}/${cases.length} preview smoke checks passed.`);
-if (passed !== cases.length) process.exitCode = 1;
+if (!process.argv[3] && passed !== cases.length || process.argv[3] && !passed) process.exitCode = 1;
