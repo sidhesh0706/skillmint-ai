@@ -549,9 +549,47 @@ const genericSlugs = new Set([
 
 function ensureGrounded(output: string[], source: string[]) {
   const sourceSkills = new Set(source.flatMap(findSkills));
-  if (output.some((text) => unprovidedMetrics(text, source).length ||
-    findSkills(text).some((skill) => !sourceSkills.has(skill)))) {
-    throw new HttpError(502, "The draft introduced a figure or technology missing from your input. Try generating again with more explicit evidence.");
+  const prose = output.map((text) => text.replace(/^\s*\d{1,2}[.)]\s+/gm, ""));
+  if (prose.some((text) => unprovidedMetrics(text, source).length)) {
+    throw new HttpError(502, "The draft introduced a figure missing from your input. Add a documented figure or try again.");
+  }
+  if (prose.some((text) => findSkills(text).some((skill) => !sourceSkills.has(skill)))) {
+    throw new HttpError(502, "The draft introduced a technology missing from your input. Name the tools you actually used and try again.");
+  }
+}
+
+function evidenceConstraint(source: string[]) {
+  const skills = [...new Set(source.flatMap(findSkills))];
+  return [
+    "Candidate evidence only:",
+    JSON.stringify(source.filter(Boolean)),
+    `These are the only recognized technologies permitted in candidate drafts: ${skills.join(", ") || "none"}.`,
+    "Any technology or number in the draft must be stated in the candidate evidence. Avoid new performance claims or scope, even if they sound plausible.",
+    "Vary the wording of the same supported experience when the evidence cannot support five distinct achievements.",
+  ].join("\n");
+}
+
+async function groundedGeneration<T>(
+  options: Parameters<typeof generateJson>[0],
+  parse: (value: unknown) => T,
+  draftText: (value: T) => string[],
+  source: string[],
+) {
+  const prompt = `${options.prompt}\n${evidenceConstraint(source)}`;
+  const signal = AbortSignal.timeout(23_000);
+  const initial = parse(await generateJson({ ...options, prompt, signal }));
+  try {
+    ensureGrounded(draftText(initial), source);
+    return initial;
+  } catch (error) {
+    if (!(error instanceof HttpError)) throw error;
+    const revised = parse(await generateJson({
+      ...options,
+      signal,
+      prompt: `${prompt}\nThe previous draft failed the evidence check. Use only candidate-provided terms and omit all optional figures.`,
+    }));
+    ensureGrounded(draftText(revised), source);
+    return revised;
   }
 }
 
@@ -612,15 +650,16 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
             ["No recognized technical skills were found in the job description."],
         });
       }
-      const content = await generateJson({ prompt: buildGenericToolPrompt(slug, input), schema: genericSchema,
-        lightweight: slug === "linkedin-headline-generator" });
-      const result = parseGenericToolResult(content);
-      if (!result.sections.length) throw new HttpError(502, "The AI response was incomplete. Please try again.");
-      const draftSections = result.sections.filter(({ title }) => /draft|rewrites?|versions?|headline options|best option|summary|description|section starter|resume bullets/i.test(title));
       const candidateSources = Object.entries(input).filter(([field]) =>
         ["resumeText", "projectName", "projectDescription", "contribution", "techStack", "metrics", "background", "strongestProof", "specialty", "currentRole", "achievements"].includes(field))
         .map(([, value]) => value);
-      ensureGrounded(draftSections.flatMap(({ items, text }) => [...items ?? [], text ?? ""]), candidateSources);
+      const result = await groundedGeneration({
+        prompt: buildGenericToolPrompt(slug, input), schema: genericSchema,
+        lightweight: slug === "linkedin-headline-generator",
+      }, parseGenericToolResult, ({ sections }) => sections
+        .filter(({ title }) => /draft|rewrites?|versions?|headline options|best option|summary|description|section starter|resume bullets/i.test(title))
+        .flatMap(({ items, text }) => [...items ?? [], text ?? ""]), candidateSources);
+      if (!result.sections.length) throw new HttpError(502, "The AI response was incomplete. Please try again.");
       return NextResponse.json({ ...result, score: undefined, scores: [] });
     }
 
@@ -648,9 +687,9 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
       return NextResponse.json({ ...result, original, score: writingScore(result.bullet, sources, input.jobDescription) });
     }
 
-    const result = parseGeneration(await generateJson({ prompt: buildGeneratePrompt(input), schema: resumeSchema }));
+    const result = await groundedGeneration({ prompt: buildGeneratePrompt(input), schema: resumeSchema },
+      parseGeneration, ({ bullets }) => bullets, evidence);
     if (result.bullets.length !== 5) throw new HttpError(502, "The AI did not return five usable bullets. Please try again.");
-    ensureGrounded(result.bullets, evidence);
     const scores = result.bullets.map((bullet) => writingScore(bullet, evidence, input.jobDescription));
     return NextResponse.json({
       ...result, scores,
