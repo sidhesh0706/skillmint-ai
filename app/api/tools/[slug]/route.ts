@@ -1,4 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { generateJson } from "@/lib/ai/provider";
+import { existingRewriteSchema, genericSchema, resumeSchema, rewriteSchema } from "@/lib/ai/schema";
+import { findSkills, matchJob, unprovidedMetrics } from "@/lib/evidence/engine";
+import { errorResponse, HttpError, limitRequests, readJson } from "@/lib/http";
+
+export const maxDuration = 30;
 
 type RouteContext = {
   params: Promise<{
@@ -62,17 +68,6 @@ type ImprovedBullet = {
   original?: string;
 };
 
-type GroqChatResponse = {
-  choices?: Array<{
-    message?: {
-      content?: string;
-    };
-  }>;
-  error?: {
-    message?: string;
-  };
-};
-
 type GenericToolResult = {
   title: string;
   summary: string;
@@ -86,39 +81,14 @@ type GenericToolResult = {
   warnings?: string[];
 };
 
-const GROQ_CHAT_COMPLETIONS_URL =
-  "https://api.groq.com/openai/v1/chat/completions";
-const GROQ_MODEL = "llama-3.3-70b-versatile";
-const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX_REQUESTS = 8;
-const requestLog = new Map<string, number[]>();
-
-function getClientId(request: NextRequest) {
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  const ip = forwardedFor?.split(",")[0]?.trim();
-  return ip || request.headers.get("x-real-ip") || "anonymous";
-}
-
-function checkRateLimit(clientId: string) {
-  const now = Date.now();
-  const recentRequests = (requestLog.get(clientId) || []).filter(
-    (timestamp) => now - timestamp < RATE_LIMIT_WINDOW_MS,
-  );
-
-  if (recentRequests.length >= RATE_LIMIT_MAX_REQUESTS) {
-    return false;
-  }
-
-  requestLog.set(clientId, [...recentRequests, now]);
-  return true;
-}
-
 function sanitizeInput(value: unknown, maxLength: number) {
   if (typeof value !== "string") {
     return "";
   }
 
-  return value.trim().slice(0, maxLength);
+  return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[email removed]")
+    .trim().slice(0, maxLength);
 }
 
 function getStringArray(value: unknown, maxItems: number) {
@@ -213,27 +183,8 @@ function getSummary(value: unknown): ResumeStrengthSummary {
   };
 }
 
-function parseJsonObject(content: string) {
-  try {
-    const parsed = JSON.parse(content) as unknown;
-    return parsed && typeof parsed === "object" ? parsed : null;
-  } catch {
-    const match = content.match(/\{[\s\S]*\}/);
-    if (!match) {
-      return null;
-    }
-
-    try {
-      const parsed = JSON.parse(match[0]) as unknown;
-      return parsed && typeof parsed === "object" ? parsed : null;
-    } catch {
-      return null;
-    }
-  }
-}
-
-function parseGeneration(content: string): ResumeGeneration {
-  const parsed = parseJsonObject(content) as {
+function parseGeneration(content: unknown): ResumeGeneration {
+  const parsed = content as {
     bullets?: unknown;
     keywords?: unknown;
     tips?: unknown;
@@ -256,8 +207,8 @@ function parseGeneration(content: string): ResumeGeneration {
   };
 }
 
-function parseImprovedBullet(content: string): ImprovedBullet {
-  const parsed = parseJsonObject(content) as {
+function parseImprovedBullet(content: unknown): ImprovedBullet {
+  const parsed = content as {
     bullet?: unknown;
     score?: unknown;
     changes?: unknown;
@@ -277,8 +228,8 @@ function parseImprovedBullet(content: string): ImprovedBullet {
   };
 }
 
-function parseGenericToolResult(content: string): GenericToolResult {
-  const parsed = parseJsonObject(content) as {
+function parseGenericToolResult(content: unknown): GenericToolResult {
+  const parsed = content as {
     title?: unknown;
     summary?: unknown;
     score?: unknown;
@@ -380,48 +331,6 @@ function getToneGuidance(tone: string) {
   return "Use confident action verbs and sharper impact language while staying believable.";
 }
 
-async function callGroq(
-  apiKey: string,
-  prompt: string,
-  maxCompletionTokens: number,
-) {
-  const groqResponse = await fetch(GROQ_CHAT_COMPLETIONS_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: GROQ_MODEL,
-      messages: [
-        {
-          role: "system",
-          content:
-            "You are an expert resume writer and technical recruiter. You write specific, truthful, ATS-friendly bullets with strong action verbs and role-relevant keywords.",
-        },
-        {
-          role: "user",
-          content: prompt,
-        },
-      ],
-      temperature: 0.42,
-      max_completion_tokens: maxCompletionTokens,
-      response_format: { type: "json_object" },
-    }),
-  });
-
-  const data = (await groqResponse.json()) as GroqChatResponse;
-
-  if (!groqResponse.ok) {
-    throw new Error(
-      data.error?.message ||
-        "AI generation failed. Please try again in a moment.",
-    );
-  }
-
-  return data.choices?.[0]?.message?.content || "";
-}
-
 function getCleanBody(rawBody: ResumeRequestBody) {
   return {
     action: rawBody.action || "generate",
@@ -442,7 +351,7 @@ function getCleanBody(rawBody: ResumeRequestBody) {
 function buildGeneratePrompt(input: ReturnType<typeof getCleanBody>) {
   const metricsGuidance = input.metrics
     ? `Use these user-provided metrics/results where relevant: ${input.metrics}`
-    : "If no metrics are provided, add conservative, realistic metrics only when the task implies measurable scope or improvement. Do not invent extreme revenue, headcount, or company-wide claims.";
+    : "No metrics were provided. Describe only the scope and outcome actually stated.";
 
   return [
     "Generate recruiter-ready resume content for this candidate.",
@@ -465,7 +374,7 @@ function buildGeneratePrompt(input: ReturnType<typeof getCleanBody>) {
     "- Avoid overused AI-sounding language such as leveraged, spearheaded, cutting-edge, robust, seamless, and game-changing unless truly natural.",
     "- Keep bullets concise, ATS-friendly, and credible.",
     "- Use numbers, percentages, timeframes, volumes, or quality indicators where useful.",
-    "- If adding inferred metrics, keep them modest and plausible.",
+    "- Every figure must occur in the supplied achievement or metrics, with the same meaning.",
     "- Return 6-10 keywords that were used or should be represented.",
     "- If a job description is provided, extract relevant ATS keywords and identify missing keywords from the posting that the user may add only if truthful.",
     "- Suggest 4-8 missing role, industry, or job-description keywords the user may add only if truthful.",
@@ -516,9 +425,9 @@ function buildRewriteExistingPrompt(input: ReturnType<typeof getCleanBody>) {
     `Tone: ${input.tone}`,
     `Existing bullet: ${input.existingBullet}`,
     "Rules:",
-    "- Preserve truthfulness and do not invent extreme claims.",
+    "- Preserve truthfulness, including the original scope and ownership.",
     "- Improve action verb, clarity, specificity, ATS keyword fit, and measurable impact.",
-    "- If the bullet has no numbers, add only conservative metrics when plausible or phrase scope without fabricating.",
+    "- When no figures are provided, keep the result qualitative.",
     "- Include 1-3 concise notes explaining what changed.",
     "- Score the improved bullet from 0-100 and include a breakdown object.",
     '- Return only JSON in this exact shape: {"original":"...","bullet":"...","score":{"score":88,"reason":"...","suggestion":"...","breakdown":{"clarity":90,"impact":86,"specificity":82,"metrics":76,"atsKeywordFit":84,"actionVerbStrength":90}},"changes":["..."]}',
@@ -537,7 +446,7 @@ function cleanGenericBody(rawBody: Record<string, unknown>) {
 function buildGenericToolPrompt(slug: string, input: Record<string, string>) {
   const baseRules = [
     "You are SkillMint AI, a practical career writing assistant.",
-    "Keep every suggestion truthful, conservative, and recruiter-friendly.",
+    "Keep every suggestion truthful, conservative, and recruiter-friendly. Never add a figure, technology, role, or achievement that is absent from the candidate evidence.",
     "Warn users not to overclaim when relevant.",
     "Do not mention any underlying AI provider.",
     "Return only JSON in this exact shape:",
@@ -554,19 +463,6 @@ function buildGenericToolPrompt(slug: string, input: Record<string, string>) {
       `Resume text: ${input.resumeText || ""}`,
       "Include scores for Clarity, Impact, Metrics, Weak phrases, and ATS readiness.",
       "Sections must include: Recruiter-style critique, Weak phrases detected, Missing metrics suggestions, Improved bullet versions.",
-    ].join("\n");
-  }
-
-  if (slug === "job-description-match") {
-    return [
-      ...baseRules,
-      "Task: Compare the resume text against the job description.",
-      `Target role: ${input.targetRole || "Not specified"}`,
-      `Job description: ${input.jobDescription || ""}`,
-      `Resume / experience text: ${input.resumeText || ""}`,
-      "Include a match score and scores for Match score, Missing keywords, Matched skills, and Overclaiming risk.",
-      "Sections must include: Matched keywords, Missing keywords, Skills to emphasize, Tailored bullet rewrites, Truthful improvement suggestions.",
-      "Warnings should flag anything the user should not claim unless true.",
     ].join("\n");
   }
 
@@ -643,228 +539,125 @@ function getRequiredFieldsForSlug(slug: string) {
   return [];
 }
 
+const genericSlugs = new Set([
+  "resume-roast",
+  "job-description-match",
+  "project-to-resume",
+  "cover-letter-generator",
+  "linkedin-headline-generator",
+]);
+
+function ensureGrounded(output: string[], source: string[]) {
+  const sourceSkills = new Set(source.flatMap(findSkills));
+  if (output.some((text) => unprovidedMetrics(text, source).length ||
+    findSkills(text).some((skill) => !sourceSkills.has(skill)))) {
+    throw new HttpError(502, "The draft introduced a figure or technology missing from your input. Try generating again with more explicit evidence.");
+  }
+}
+
+function writingScore(bullet: string, evidence: string[], posting: string): BulletScore {
+  const size = bullet.trim().split(/\s+/).length;
+  const action = /^(?:built|developed|implemented|designed|analyzed|created|improved|reduced|increased|led|launched|managed|delivered|automated|tested|integrated|coordinated|supported|documented|maintained|migrated|deployed|optimized|wrote|shipped)\b/i.test(bullet);
+  const outcome = /\b(?:to|so that|resulting in|which|by)\b/i.test(bullet);
+  const skills = findSkills(bullet);
+  const quantitative = /\d/.test(bullet) && !unprovidedMetrics(bullet, evidence).length;
+  const requiredSkills = findSkills(posting);
+  const breakdown = {
+    clarity: size >= 12 && size <= 40 ? 100 : size >= 7 && size <= 55 ? 65 : 30,
+    impact: outcome ? 90 : 45,
+    specificity: Math.min(100, 40 + skills.length * 20 + (quantitative ? 20 : 0)),
+    metrics: quantitative ? 100 : 50,
+    atsKeywordFit: requiredSkills.length
+      ? Math.round(100 * requiredSkills.filter((skill) => skills.includes(skill)).length / requiredSkills.length)
+      : 50,
+    actionVerbStrength: action ? 100 : 55,
+  };
+  return {
+    score: Math.round(Object.values(breakdown).reduce((sum, item) => sum + item, 0) / 6),
+    reason: "Writing heuristic based on length, action verb, specificity, outcome wording and evidenced figures.",
+    suggestion: !action ? "Start with a verb that names your actual contribution." :
+      !outcome ? "Add a documented outcome or purpose." : "Review the scope and confirm the wording reflects your role.",
+    breakdown,
+  };
+}
+
 export async function POST(request: NextRequest, { params }: RouteContext) {
   const { slug } = await params;
-
-  if (!checkRateLimit(getClientId(request))) {
-    return NextResponse.json(
-      {
-        error:
-          "Too many requests. Please wait a minute before generating again.",
-      },
-      { status: 429 },
-    );
-  }
-
-  const apiKey = process.env.GROQ_API_KEY;
-
-  if (!apiKey) {
-    return NextResponse.json(
-      {
-        error:
-          "AI generation is not configured yet. Add GROQ_API_KEY to enable it.",
-      },
-      { status: 500 },
-    );
-  }
-
-  const rawJson = (await request.json()) as Record<string, unknown>;
-  const genericSlugs = new Set([
-    "resume-roast",
-    "job-description-match",
-    "project-to-resume",
-    "cover-letter-generator",
-    "linkedin-headline-generator",
-  ]);
-
-  if (genericSlugs.has(slug)) {
-    const genericInput = cleanGenericBody(rawJson);
-    const missingField = getRequiredFieldsForSlug(slug).find(
-      (field) => !genericInput[field],
-    );
-
-    if (missingField) {
-      return NextResponse.json(
-        { error: "Please fill in the required fields before generating." },
-        { status: 400 },
-      );
-    }
-
-    try {
-      const prompt = buildGenericToolPrompt(slug, genericInput);
-      const content = await callGroq(apiKey, prompt, 1_500);
-      const result = parseGenericToolResult(content);
-
-      if (!result.sections.length) {
-        return NextResponse.json(
-          { error: "AI response was incomplete. Please try generating again." },
-          { status: 502 },
-        );
-      }
-
-      return NextResponse.json(result);
-    } catch (error) {
-      return NextResponse.json(
-        {
-          error:
-            error instanceof Error
-              ? error.message
-              : "AI generation failed. Please try again in a moment.",
-        },
-        { status: 500 },
-      );
-    }
-  }
-
-  if (slug !== "resume-bullet-generator") {
-    return NextResponse.json(
-      { error: "Tool is not available yet." },
-      { status: 404 },
-    );
-  }
-
-  const input = getCleanBody(rawJson as ResumeRequestBody);
-
-  if (
-    !input.targetRole ||
-    (input.action !== "rewrite-existing" && !input.achievement)
-  ) {
-    return NextResponse.json(
-      {
-        error:
-          "Please enter a target role and the work details before generating.",
-      },
-      { status: 400 },
-    );
-  }
-
   try {
-    if (input.action === "rewrite-existing") {
-      if (!input.existingBullet) {
-        return NextResponse.json(
-          { error: "Paste an existing bullet to rewrite first." },
-          { status: 400 },
-        );
+    if (slug !== "resume-bullet-generator" && !genericSlugs.has(slug)) {
+      throw new HttpError(404, "Tool is not available yet.");
+    }
+    const rawJson = await readJson(request);
+    limitRequests(request, "career-tools", 8);
+    if (genericSlugs.has(slug)) {
+      const input = cleanGenericBody(rawJson);
+      if (getRequiredFieldsForSlug(slug).some((field) => !input[field])) {
+        throw new HttpError(400, "Please fill in the required fields before generating.");
       }
-
-      const content = await callGroq(
-        apiKey,
-        buildRewriteExistingPrompt(input),
-        460,
-      );
-      const result = parseImprovedBullet(content);
-
-      if (!result.bullet) {
-        return NextResponse.json(
-          {
-            error:
-              "AI response was incomplete. Please try rewriting the bullet again.",
-          },
-          { status: 502 },
-        );
+      if (slug === "job-description-match") {
+        const match = matchJob(input.jobDescription, [
+          { id: "resume", title: "Your resume text", text: input.resumeText, kind: "self-reported" },
+        ]);
+        return NextResponse.json({
+          title: "Explainable job match",
+          summary: "Required skills count twice. Direct matches receive full credit, related skills half credit and missing skills zero. This is lexical role fit, separate from writing quality and ATS outcomes.",
+          score: match.score ?? undefined,
+          sections: [
+            { title: "Requirement breakdown", items: match.rows.map((row) =>
+              `${row.skill} | ${row.weight === 2 ? "Required" : "Preferred"} | ${row.status}. ${row.reason}`) },
+            { title: "Prioritized improvements", items: match.rows.filter((row) => row.credit < 1).map((row) =>
+              `Add evidence for ${row.skill} only if it reflects your experience.`) },
+          ],
+          warnings: match.rows.length ? ["Resume text is candidate-reported. Use the Evidence Workspace to compare repository sources."] :
+            ["No recognized technical skills were found in the job description."],
+        });
       }
-
-      return NextResponse.json(result);
+      const content = await generateJson({ prompt: buildGenericToolPrompt(slug, input), schema: genericSchema,
+        lightweight: slug === "linkedin-headline-generator" });
+      const result = parseGenericToolResult(content);
+      if (!result.sections.length) throw new HttpError(502, "The AI response was incomplete. Please try again.");
+      const draftSections = result.sections.filter(({ title }) => /draft|rewrites?|versions?|headline options|best option|summary|description|section starter|resume bullets/i.test(title));
+      const candidateSources = Object.entries(input).filter(([field]) =>
+        ["resumeText", "projectName", "projectDescription", "contribution", "techStack", "metrics", "background", "strongestProof", "specialty", "currentRole", "achievements"].includes(field))
+        .map(([, value]) => value);
+      ensureGrounded(draftSections.flatMap(({ items, text }) => [...items ?? [], text ?? ""]), candidateSources);
+      return NextResponse.json({ ...result, score: undefined, scores: [] });
     }
 
-    if (input.action === "improve-bullet") {
-      if (!input.bullet) {
-        return NextResponse.json(
-          { error: "Choose a bullet to improve first." },
-          { status: 400 },
-        );
-      }
-
-      const content = await callGroq(apiKey, buildImprovePrompt(input), 360);
-      const result = parseImprovedBullet(content);
-
-      if (!result.bullet) {
-        return NextResponse.json(
-          {
-            error:
-              "AI response was incomplete. Please try improving the bullet again.",
-          },
-          { status: 502 },
-        );
-      }
-
-      return NextResponse.json(result);
+    if (rawJson.action !== undefined && !["generate", "improve-bullet", "rewrite-existing"].includes(String(rawJson.action))) {
+      throw new HttpError(400, "Unknown generation action.");
     }
-
-    const content = await callGroq(apiKey, buildGeneratePrompt(input), 1_300);
-    const result = parseGeneration(content);
-
-    if (result.bullets.length !== 5) {
-      return NextResponse.json(
-        { error: "AI response was incomplete. Please try generating again." },
-        { status: 502 },
-      );
+    const input = getCleanBody(rawJson as ResumeRequestBody);
+    if (!input.targetRole || input.action === "generate" && !input.achievement) {
+      throw new HttpError(400, "Enter a target role and describe your work before generating.");
     }
-
-    if (result.scores.length !== 5) {
-      result.scores = result.bullets.map((bullet) => ({
-        score: 72,
-        reason: bullet.match(/\d/)
-          ? "Clear bullet with some measurable evidence."
-          : "Clear wording, but impact could be more specific.",
-        suggestion: bullet.match(/\d/)
-          ? "Keep the metric tied to the outcome."
-          : "Add a truthful metric, scope, or result if available.",
-        breakdown: {
-          clarity: 76,
-          impact: 70,
-          specificity: 68,
-          metrics: bullet.match(/\d/) ? 76 : 55,
-          atsKeywordFit: 70,
-          actionVerbStrength: 76,
-        },
+    const evidence = [input.achievement, input.tools, input.metrics];
+    if (input.action !== "generate") {
+      const existing = input.action === "rewrite-existing";
+      const original = existing ? input.existingBullet : input.bullet;
+      if (!original) throw new HttpError(400, "Enter a bullet to rewrite.");
+      const result = parseImprovedBullet(await generateJson({
+        prompt: existing ? buildRewriteExistingPrompt(input) : buildImprovePrompt(input),
+        schema: existing ? existingRewriteSchema : rewriteSchema,
+        lightweight: true,
+        tokens: 1800,
       }));
+      if (!result.bullet) throw new HttpError(502, "The AI response was incomplete. Please try again.");
+      const sources = [...evidence, original];
+      ensureGrounded([result.bullet], sources);
+      return NextResponse.json({ ...result, original, score: writingScore(result.bullet, sources, input.jobDescription) });
     }
 
-    if (!result.summary.overallScore) {
-      result.summary = {
-        overallScore: Math.round(
-          result.scores.reduce((total, score) => total + score.score, 0) /
-            result.scores.length,
-        ),
-        strengths: [
-          "Uses action-oriented resume language.",
-          "Includes role-relevant phrasing.",
-        ],
-        weaknesses: ["Some bullets may need more proof or context."],
-        nextAction:
-          "Add truthful metrics, tools, and business outcomes where possible.",
-      };
-    }
-
-    if (!result.actionVerbs.length) {
-      result.actionVerbs = [
-        "Improved",
-        "Built",
-        "Analyzed",
-        "Coordinated",
-        "Optimized",
-      ];
-    }
-
-    if (!result.whatToAdd.length) {
-      result.whatToAdd = [
-        "Add a truthful metric such as time saved, users supported, or quality improvement.",
-        "Name the tools or workflows that match the target role.",
-        "Clarify the business outcome or stakeholder impact.",
-      ];
-    }
-
-    return NextResponse.json(result);
+    const result = parseGeneration(await generateJson({ prompt: buildGeneratePrompt(input), schema: resumeSchema }));
+    if (result.bullets.length !== 5) throw new HttpError(502, "The AI did not return five usable bullets. Please try again.");
+    ensureGrounded(result.bullets, evidence);
+    const scores = result.bullets.map((bullet) => writingScore(bullet, evidence, input.jobDescription));
+    return NextResponse.json({
+      ...result, scores,
+      summary: { ...result.summary,
+        overallScore: Math.round(scores.reduce((sum, score) => sum + score.score, 0) / scores.length) },
+    });
   } catch (error) {
-    return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "AI generation failed. Please try again in a moment.",
-      },
-      { status: 500 },
-    );
+    return errorResponse(error);
   }
 }
